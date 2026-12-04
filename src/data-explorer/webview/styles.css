@@ -565,6 +565,50 @@
     font-family: var(--vscode-editor-font-family, monospace);
 }
 
+.cell-reference {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.reference-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--vscode-textLink-foreground);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.reference-link:hover {
+    text-decoration: underline;
+}
+
+.reference-group + .reference-group {
+    margin-top: 12px;
+}
+
+.reference-name {
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.reference-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.reference-list li {
+    margin-bottom: 6px;
+}
+
+.reference-target {
+    display: block;
+    color: var(--vscode-descriptionForeground);
+    font-size: 11px;
+}
+
 .cell-date {
     color: var(--vscode-descriptionForeground);
 }

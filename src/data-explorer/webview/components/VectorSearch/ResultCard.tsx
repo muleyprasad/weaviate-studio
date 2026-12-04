@@ -5,6 +5,7 @@
  */
 
 import React, { useMemo } from 'react';
+import { getObjectTitle } from '../../../../shared/objectTitle';
 import type { WeaviateObject } from '../../../types';
 import type { HybridExplainScore } from '../../context';
 import { ScoreBreakdown } from './ScoreBreakdown';
@@ -29,30 +30,7 @@ export function ResultCard({
   explainScore,
 }: ResultCardProps) {
   // Get display title from object
-  const title = useMemo(() => {
-    const props = object.properties;
-    // Try common title fields
-    const titleFields = ['title', 'name', 'headline', 'subject', 'label'];
-    for (const field of titleFields) {
-      if (props[field] && typeof props[field] === 'string') {
-        return props[field] as string;
-      }
-    }
-    // Fallback to the longest text property, tie-broken by key. Picking the
-    // first property instead made the same collection title some cards with
-    // their content and others with their category, because the server does
-    // not promise a property order.
-    const [first] = Object.entries(props)
-      .filter(([, value]) => typeof value === 'string' && value.length > 0)
-      .sort((a, b) => {
-        const byLength = (b[1] as string).length - (a[1] as string).length;
-        return byLength !== 0 ? byLength : a[0].localeCompare(b[0]);
-      });
-    if (first) {
-      return first[1] as string;
-    }
-    return object.uuid;
-  }, [object]);
+  const title = useMemo(() => getObjectTitle(object.properties) ?? object.uuid, [object]);
 
   // Get a subtitle/description if available
   const subtitle = useMemo(() => {

@@ -186,6 +186,7 @@ export class WeaviateTreeItem extends vscode.TreeItem {
       | 'collection'
       | 'metadata'
       | 'properties'
+      | 'references'
       | 'vectors'
       | 'property'
       | 'message'

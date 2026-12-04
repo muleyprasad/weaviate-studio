@@ -5,6 +5,7 @@
 
 import React, { useCallback, useEffect, useRef } from 'react';
 import { PropertyView } from './PropertyView';
+import { ReferencesSection } from './ReferencesSection';
 import { useDataState } from '../../context';
 import { copyToClipboard, formatAbsoluteTime, formatRelativeTime } from '../../utils/typeRenderers';
 import type { WeaviateObject } from '../../../types';
@@ -195,6 +196,11 @@ export const DetailPanel = React.memo(function DetailPanel({
             )}
           </div>
         </div>
+
+        {/* References section */}
+        {!!dataState.schema?.references?.length && (
+          <ReferencesSection uuid={object.uuid} schema={dataState.schema.references} />
+        )}
 
         {/* Vector section */}
         {(object.vector || object.vectors) && (
