@@ -5,6 +5,7 @@
 
 import React, { useCallback, useState } from 'react';
 import { CellRenderer } from './CellRenderer';
+import { ReferenceCell } from './ReferenceCell';
 import type { WeaviateObject, CollectionConfig } from '../../../types';
 
 interface TableRowProps {
@@ -139,11 +140,15 @@ function TableRowComponent({
             width: columnWidths[column] ? `${columnWidths[column]}px` : undefined,
           }}
         >
-          <CellRenderer
-            value={getCellValue(column)}
-            dataTypeHint={getDataTypeHint(column)}
-            columnName={column}
-          />
+          {schema?.references?.some((ref) => ref.name === column) ? (
+            <ReferenceCell references={object.references?.[column]} />
+          ) : (
+            <CellRenderer
+              value={getCellValue(column)}
+              dataTypeHint={getDataTypeHint(column)}
+              columnName={column}
+            />
+          )}
         </td>
       ))}
 

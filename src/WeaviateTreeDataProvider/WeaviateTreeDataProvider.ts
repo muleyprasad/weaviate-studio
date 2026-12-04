@@ -20,6 +20,7 @@ import * as https from 'https';
 import * as http from 'http';
 import { WEAVIATE_INTEGRATION_HEADER } from '../constants';
 import { getTelemetryService, TELEMETRY_EVENTS } from '../telemetry';
+import { getReferences } from '../shared/references';
 import {
   findMultiTenantCandidates,
   findEmptyShards,
@@ -1513,6 +1514,7 @@ export class WeaviateTreeDataProvider implements vscode.TreeDataProvider<Weaviat
       }
       let properties = collection?.properties || [];
       let property_count = properties ? properties.length : 0;
+      const reference_count = getReferences(collection).length;
       // Configured Vectors Count
       const vectorizers = collection.vectorizers;
       let configured_vectors_count = vectorizers ? Object.keys(vectorizers).length : 0;
@@ -1538,6 +1540,19 @@ export class WeaviateTreeDataProvider implements vscode.TreeDataProvider<Weaviat
           'properties',
           new vscode.ThemeIcon('symbol-property')
         ),
+        ...(reference_count > 0
+          ? [
+              new WeaviateTreeItem(
+                `Cross-references (${reference_count})`,
+                vscode.TreeItemCollapsibleState.Collapsed,
+                'references',
+                element.connectionId,
+                element.label,
+                'references',
+                new vscode.ThemeIcon('references')
+              ),
+            ]
+          : []),
         new WeaviateTreeItem(
           `Vectors (${configured_vectors_count})`,
           configured_vectors_count
@@ -1632,6 +1647,28 @@ export class WeaviateTreeDataProvider implements vscode.TreeDataProvider<Weaviat
         ),
       ];
       return items;
+    } else if (
+      element.itemType === 'references' &&
+      element.connectionId &&
+      element.collectionName
+    ) {
+      const collection = this.collections[element.connectionId]?.find(
+        (item) => item.label === element.collectionName
+      );
+      return getReferences(collection?.schema).map(
+        (ref) =>
+          new WeaviateTreeItem(
+            `${ref.name} → ${ref.targetCollections.join(' | ')}`,
+            vscode.TreeItemCollapsibleState.None,
+            'property',
+            element.connectionId,
+            element.collectionName,
+            ref.name,
+            new vscode.ThemeIcon('references'),
+            'weaviateReference',
+            ref.description
+          )
+      );
     } else if (
       element.itemType === 'properties' &&
       element.connectionId &&

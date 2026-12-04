@@ -5,6 +5,7 @@
 
 import React, { useCallback } from 'react';
 import { useUIState, useUIActions, useDataState } from '../../context';
+import { getColumnLabel } from '../../utils/columns';
 import { isSortableColumn, getSortabilityMessage } from '../../utils/sortingUtils';
 
 interface TableHeaderProps {
@@ -136,7 +137,7 @@ export function TableHeader({
                       <span className="codicon codicon-pin" aria-hidden="true"></span>
                     </span>
                   )}
-                  {column === 'uuid' ? 'ID' : column}
+                  {getColumnLabel(column, dataState.schema)}
                 </span>
                 {getSortIndicator(column)}
               </button>
