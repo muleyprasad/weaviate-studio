@@ -5,7 +5,7 @@
 
 import React, { useCallback, useState, useRef, useEffect, useMemo } from 'react';
 import { useDataState, useUIState, useUIActions } from '../../context';
-import { getColumnLabel, getColumnNames } from '../../utils/columns';
+import { getAllColumnNames, getColumnLabel, getColumnNames } from '../../utils/columns';
 
 interface ColumnManagerProps {
   isOpen: boolean;
@@ -21,13 +21,16 @@ export function ColumnManager({ isOpen, onClose }: ColumnManagerProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Get all available columns
-  const allColumns = useMemo(() => getColumnNames(dataState.schema), [dataState.schema]);
+  const allColumns = useMemo(() => getAllColumnNames(dataState.schema), [dataState.schema]);
 
-  // Empty `visibleColumns` means "show every column", so resolve that default here.
+  // Empty `visibleColumns` means "show the default columns", so resolve that default here.
   // Otherwise no checkbox appears checked, and toggling one column would hide all the others.
   const effectiveVisibleColumns = useMemo(
-    () => (uiState.visibleColumns.length === 0 ? allColumns : uiState.visibleColumns),
-    [allColumns, uiState.visibleColumns]
+    () =>
+      uiState.visibleColumns.length === 0
+        ? getColumnNames(dataState.schema)
+        : uiState.visibleColumns,
+    [dataState.schema, uiState.visibleColumns]
   );
 
   // Filter columns based on search

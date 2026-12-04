@@ -175,7 +175,7 @@ export class DataExplorerAPI {
       const baseOptions: WeaviateQueryOptions = {
         limit: params.limit ?? 20,
         returnMetadata: ['creationTime', 'updateTime', 'distance', 'certainty'],
-        includeVector: true,
+        includeVector: this.getIncludeVector(params.vectors),
       };
 
       // Add offset for non-vector search queries (vector search uses limit only)
@@ -868,6 +868,45 @@ export class DataExplorerAPI {
   }
 
   /**
+   * Converts selected vector names to the client's `includeVector` option
+   */
+  private getIncludeVector(vectors?: string[]): boolean | string[] {
+    // Collections with a single unnamed vector report it as "default", but
+    // Weaviate returns nothing when it is requested by that name.
+    if (!vectors || vectors.includes('default')) {
+      return true;
+    }
+    return vectors.length > 0 ? vectors : false;
+  }
+
+  /**
+   * Adds all vectors to table objects, which carry only the selected ones
+   */
+  private async addVectors(
+    objects: WeaviateObject[],
+    collectionName: string,
+    tenant?: string
+  ): Promise<WeaviateObject[]> {
+    const missing = objects.filter((obj) => !obj.vector).map((obj) => obj.uuid);
+    if (missing.length === 0) {
+      return objects;
+    }
+    const collection = tenant
+      ? this.client.collections.use(collectionName).withTenant(tenant)
+      : this.client.collections.get(collectionName);
+    const result = await collection.query.fetchObjects({
+      filters: collection.filter.byId().containsAny(missing),
+      includeVector: true,
+      returnProperties: [],
+      limit: missing.length,
+    });
+    const vectors = new Map(result.objects.map((obj) => [obj.uuid as string, obj.vectors]));
+    return objects.map((obj) =>
+      vectors.has(obj.uuid) ? { ...obj, vectors: vectors.get(obj.uuid) } : obj
+    );
+  }
+
+  /**
    * Runs a query, retrying without cross-references if it fails. Weaviate rejects
    * the whole query when a reference's target collection no longer exists, and
    * that must not stop the objects themselves from loading.
@@ -1474,6 +1513,9 @@ export class DataExplorerAPI {
         case 'currentPage':
           // Use provided current objects
           objects = params.currentObjects || [];
+          if (params.options.includeVectors) {
+            objects = await this.addVectors(objects, params.collectionName, params.tenant);
+          }
           break;
 
         case 'filtered':

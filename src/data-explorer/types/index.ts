@@ -296,6 +296,7 @@ export interface FetchObjectsParams {
   vectorSearch?: VectorSearchParams; // Phase 3: Vector search support
   queryProfile?: boolean; // Query profiling (Weaviate ≥ 1.36.9)
   references?: ReferenceSchema[]; // Cross-references to resolve (none by default)
+  vectors?: string[]; // Names of the vectors to return (all by default)
 }
 
 // Fetch response type
@@ -332,7 +333,9 @@ export type ExtensionMessageCommand =
   // Integration: deep-link to a specific object from external panels
   | 'openObjectDetail'
   // Cross-references
-  | 'referencesLoaded';
+  | 'referencesLoaded'
+  // Vectors of a single object
+  | 'vectorsLoaded';
 
 export type WebviewMessageCommand =
   | 'initialize'
@@ -343,6 +346,8 @@ export type WebviewMessageCommand =
   // Cross-references
   | 'getReferences'
   | 'openReference'
+  // Vectors of a single object
+  | 'getVectors'
   // Multi-tenancy
   | 'getTenants'
   | 'setTenant'
@@ -390,7 +395,8 @@ export interface ExtensionMessage {
     phase: 'fetching' | 'formatting' | 'complete';
   };
   // Integration
-  uuid?: string; // For openObjectDetail deep-link and referencesLoaded
+  uuid?: string; // For openObjectDetail deep-link, referencesLoaded and vectorsLoaded
+  vectors?: Vectors;
   references?: ObjectReferences;
   // Phase 6: Import and row actions
   importResult?: ImportResult;
@@ -407,6 +413,7 @@ export interface WebviewMessage {
   sortBy?: SortState;
   where?: FilterCondition[]; // Phase 2: Filter conditions
   matchMode?: FilterMatchMode; // Phase 2: AND/OR logic
+  vectors?: string[]; // Names of the vectors to return with the table
   vectorSearch?: VectorSearchParams; // Phase 3: Vector search parameters
   requestId?: string; // For tracking and cancelling requests
   // Multi-tenancy

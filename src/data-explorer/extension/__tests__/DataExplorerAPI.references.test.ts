@@ -97,3 +97,35 @@ describe('DataExplorerAPI - cross-references', () => {
     });
   });
 });
+
+describe('DataExplorerAPI - selected vectors', () => {
+  it.each([
+    [undefined, true],
+    [[], false],
+    [['title'], ['title']],
+    [['default'], true], // unnamed vectors cannot be requested by name
+  ])('maps vectors %j to includeVector %j', async (vectors, includeVector) => {
+    const { api, query } = setup();
+    await api.fetchObjects({ collectionName: 'Viewer', vectors });
+    expect(query.fetchObjects.mock.calls[0][0].includeVector).toEqual(includeVector);
+  });
+
+  it('loads vectors when exporting a page that was fetched without them', async () => {
+    const { api, query, collection } = setup();
+    (collection as any).filter = { byId: () => ({ containsAny: (ids: string[]) => ids }) };
+    query.fetchObjects.mockResolvedValue({ objects: [{ uuid: UUID, vectors: { title: [1, 2] } }] });
+    const result = await api.exportObjects({
+      collectionName: 'Viewer',
+      format: 'json',
+      scope: 'currentPage',
+      currentObjects: [{ uuid: UUID, properties: {} }],
+      options: {
+        includeVectors: true,
+        includeMetadata: false,
+        includeProperties: true,
+        flattenNested: false,
+      },
+    });
+    expect(JSON.parse(result.data)[0].vectors).toEqual({ title: [1, 2] });
+  });
+});

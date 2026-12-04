@@ -52,6 +52,8 @@ export class DataExplorerPanel {
   private _isMultiTenant = false;
   private _initialTargetUuid: string | undefined;
   private _references: ReferenceSchema[] = [];
+  // Vectors selected as table columns; none until the webview asks for some
+  private _vectors: string[] = [];
 
   private constructor(
     panel: vscode.WebviewPanel,
@@ -302,6 +304,7 @@ export class DataExplorerPanel {
     try {
       switch (message.command) {
         case 'initialize':
+          this._vectors = [];
           await this._handleInitialize();
           break;
 
@@ -388,6 +391,10 @@ export class DataExplorerPanel {
         // Cross-references
         case 'getReferences':
           await this._handleGetReferences(message);
+          break;
+
+        case 'getVectors':
+          await this._handleGetVectors(message);
           break;
 
         case 'openReference':
@@ -490,6 +497,7 @@ export class DataExplorerPanel {
       limit: 20,
       offset: 0,
       references: this._references,
+      vectors: this._vectors,
     });
 
     this.postMessage({
@@ -523,6 +531,8 @@ export class DataExplorerPanel {
       // Use stored tenant if available, otherwise use message tenant
       const tenantToUse = this._selectedTenant || message.tenant;
 
+      this._vectors = message.vectors ?? this._vectors;
+
       const result = await this._api.fetchObjects({
         collectionName: this._collectionName,
         tenant: tenantToUse,
@@ -535,6 +545,7 @@ export class DataExplorerPanel {
         vectorSearch: message.vectorSearch, // Pass vector search params to API
         queryProfile: message.queryProfile, // Pass query profiling flag to API
         references: this._references,
+        vectors: message.vectorSearch ? [] : this._vectors,
       });
 
       this.postMessage({
@@ -593,6 +604,24 @@ export class DataExplorerPanel {
       this._selectedTenant
     );
     this.postMessage({ command: 'referencesLoaded', uuid, references });
+  }
+
+  /**
+   * Loads the vectors of one object for the detail panel
+   */
+  private async _handleGetVectors(message: WebviewMessage): Promise<void> {
+    const { uuid } = message;
+    if (!this._api || !uuid || !UUID_PATTERN.test(uuid)) {
+      return;
+    }
+    const object = await this._api
+      .getObjectByUuid(this._collectionName, uuid, this._selectedTenant)
+      .catch(() => null);
+    this.postMessage({
+      command: 'vectorsLoaded',
+      uuid,
+      vectors: object ? (object.vectors ?? {}) : undefined,
+    });
   }
 
   /**
@@ -699,6 +728,7 @@ export class DataExplorerPanel {
         collectionName: this._collectionName,
         tenant: message.tenant,
         references: this._references,
+        vectors: this._vectors,
       });
 
       this.postMessage({

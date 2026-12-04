@@ -340,6 +340,17 @@ describe('DataExplorerPanel', () => {
       });
     });
 
+    it('downloads only the vectors selected as columns', async () => {
+      const { api, send } = await openPanel();
+      expect(api.fetchObjects).toHaveBeenLastCalledWith(expect.objectContaining({ vectors: [] }));
+
+      await send({ command: 'fetchObjects', vectors: ['title'] });
+      await send({ command: 'refresh' });
+      expect(api.fetchObjects).toHaveBeenLastCalledWith(
+        expect.objectContaining({ vectors: ['title'] })
+      );
+    });
+
     it('opens only valid reference targets', async () => {
       const { send, executeCommand } = await openPanel();
       await send({ command: 'openReference', collectionName: 'Other', uuid });
