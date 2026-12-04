@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { PropertyView } from './PropertyView';
 import { ReferencesSection } from './ReferencesSection';
+import { VectorsSection } from './VectorsSection';
 import { useDataState } from '../../context';
 import { copyToClipboard, formatAbsoluteTime, formatRelativeTime } from '../../utils/typeRenderers';
 import type { WeaviateObject } from '../../../types';
@@ -203,48 +204,7 @@ export const DetailPanel = React.memo(function DetailPanel({
         )}
 
         {/* Vector section */}
-        {(object.vector || object.vectors) && (
-          <div className="detail-section vector-section">
-            <h3>Vectors</h3>
-            {object.vector && (
-              <div className="vector-display">
-                <div className="vector-header">
-                  <span className="vector-name">default</span>
-                  <span className="vector-dims">[{object.vector.length} dimensions]</span>
-                </div>
-                <div className="vector-preview">
-                  <code>
-                    [
-                    {object.vector
-                      .slice(0, 5)
-                      .map((v) => v.toFixed(4))
-                      .join(', ')}
-                    {object.vector.length > 5 && `, ... (${object.vector.length - 5} more)`}]
-                  </code>
-                </div>
-              </div>
-            )}
-            {object.vectors &&
-              Object.entries(object.vectors).map(([name, vector]) => (
-                <div key={name} className="vector-display">
-                  <div className="vector-header">
-                    <span className="vector-name">{name}</span>
-                    <span className="vector-dims">[{vector.length} dimensions]</span>
-                  </div>
-                  <div className="vector-preview">
-                    <code>
-                      [
-                      {vector
-                        .slice(0, 5)
-                        .map((v) => (typeof v === 'number' ? v.toFixed(4) : String(v)))
-                        .join(', ')}
-                      {vector.length > 5 && `, ... (${vector.length - 5} more)`}]
-                    </code>
-                  </div>
-                </div>
-              ))}
-          </div>
-        )}
+        <VectorsSection object={object} />
 
         {/* Actions */}
         <div className="detail-panel-actions">

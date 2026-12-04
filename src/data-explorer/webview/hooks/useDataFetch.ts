@@ -15,6 +15,7 @@ import {
 } from '../context';
 import { getVSCodeAPI } from '../utils/vscodeApi';
 import type { ExtensionMessage, WebviewMessage, SortState } from '../../types';
+import { getSelectedVectors } from '../utils/columns';
 
 export function useDataFetch() {
   const dataState = useDataState();
@@ -234,6 +235,7 @@ export function useDataFetch() {
         sortBy,
         where: filterState.activeFilters.length > 0 ? filterState.activeFilters : undefined,
         matchMode: filterState.matchMode, // Include AND/OR logic
+        vectors: getSelectedVectors(uiState.visibleColumns),
         requestId,
       });
     },
@@ -244,6 +246,7 @@ export function useDataFetch() {
       dataActions,
       filterState.activeFilters,
       filterState.matchMode,
+      uiState.visibleColumns,
     ]
   );
 
@@ -334,7 +337,8 @@ export function useDataFetch() {
     }
   }, [dataState.objects, getObjectDetail, filterActions]);
 
-  // Fetch when page, pageSize, sortBy, or filters change
+  // Fetch when page, pageSize, sortBy, filters, or selected vectors change
+  const selectedVectorsKey = getSelectedVectors(uiState.visibleColumns).join();
   useEffect(() => {
     // Skip if not initialized yet or if initial fetch hasn't completed
     if (!initializedRef.current || !initialFetchDoneRef.current || !dataState.collectionName) {
@@ -354,6 +358,7 @@ export function useDataFetch() {
     uiState.pageSize,
     uiState.sortBy,
     filterState.activeFilters,
+    selectedVectorsKey,
     dataState.collectionName,
     // Do NOT include dataState.loading or fetchObjects to avoid infinite loop
   ]);
