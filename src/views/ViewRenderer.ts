@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { referencesAsProperties } from '../shared/references';
 import { SchemaProperty, SchemaClass } from '../types';
 import { CollectionConfig } from 'weaviate-client';
 
@@ -150,9 +151,12 @@ export class ViewRenderer {
       return dataType;
     };
 
+    // References are ordinary properties in Weaviate; only the client separates them
+    const allProperties = [...(schema.properties ?? []), ...referencesAsProperties(schema)];
+
     const propertiesHtml =
-      schema.properties
-        ?.map(
+      allProperties
+        .map(
           (prop) => `
             <div class="property-item">
                 <div class="property-header">
@@ -503,7 +507,7 @@ export class ViewRenderer {
                 </div>
                 <div class="tabs">
                     <div class="tab active" onclick="switchTab('overview')">Overview</div>
-                    <div class="tab" onclick="switchTab('properties')">Properties (${schema.properties?.length || 0})</div>
+                    <div class="tab" onclick="switchTab('properties')">Properties (${allProperties.length})</div>
                     <div class="tab" onclick="switchTab('raw-json')">Raw JSON</div>
                     <div class="tab" onclick="switchTab('api-equivalent')">API Equivalent</div>
                 </div>
@@ -530,7 +534,7 @@ export class ViewRenderer {
 
                 <!-- Properties Tab -->
                 <div id="properties" class="tab-content">
-                    <div class="section-header">Properties (${schema.properties?.length || 0})</div>
+                    <div class="section-header">Properties (${allProperties.length})</div>
                     <div class="section-content">
                         ${propertiesHtml}
                     </div>
@@ -967,8 +971,9 @@ print(f"Collection '{schema.class}' created successfully!")`;
       invertedIndexConfig: schema.invertedIndex,
       moduleConfig: schema.generative,
       multiTenancyConfig: schema.multiTenancyConfig,
-      properties: fixed_properties,
+      properties: [...fixed_properties, ...referencesAsProperties(schema)],
     };
+    delete apiSchema.references;
     delete apiSchema.id;
     delete apiSchema._additional;
     // delete all indexInverted for all properties

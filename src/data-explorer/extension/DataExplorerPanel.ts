@@ -27,6 +27,9 @@ import {
   assertPublicImportHost,
   MAX_IMPORT_REDIRECTS,
 } from './importUrlGuard';
+import type { ReferenceSchema } from '../../shared/references';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Manages the Data Explorer webview panel
@@ -48,6 +51,9 @@ export class DataExplorerPanel {
   private _selectedTenant: string | undefined;
   private _isMultiTenant = false;
   private _initialTargetUuid: string | undefined;
+  private _references: ReferenceSchema[] = [];
+  // Vectors selected as table columns; none until the webview asks for some
+  private _vectors: string[] = [];
 
   private constructor(
     panel: vscode.WebviewPanel,
@@ -298,6 +304,7 @@ export class DataExplorerPanel {
     try {
       switch (message.command) {
         case 'initialize':
+          this._vectors = [];
           await this._handleInitialize();
           break;
 
@@ -341,8 +348,7 @@ export class DataExplorerPanel {
             return;
           }
           // Validate UUID format
-          const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-          if (!uuidRegex.test(message.uuid)) {
+          if (!UUID_PATTERN.test(message.uuid)) {
             this.postMessage({
               command: 'error',
               error: 'Invalid UUID format',
@@ -380,6 +386,19 @@ export class DataExplorerPanel {
 
         case 'deleteObject':
           await this._handleDeleteObject(message);
+          break;
+
+        // Cross-references
+        case 'getReferences':
+          await this._handleGetReferences(message);
+          break;
+
+        case 'getVectors':
+          await this._handleGetVectors(message);
+          break;
+
+        case 'openReference':
+          await this._handleOpenReference(message);
           break;
 
         case 'openRagChat':
@@ -431,6 +450,7 @@ export class DataExplorerPanel {
     ]);
 
     this._isMultiTenant = !!(schema.multiTenancy as any)?.enabled;
+    this._references = schema.references ?? [];
 
     // If multi-tenant, get tenants immediately and send everything together
     if (this._isMultiTenant) {
@@ -476,6 +496,8 @@ export class DataExplorerPanel {
       collectionName: this._collectionName,
       limit: 20,
       offset: 0,
+      references: this._references,
+      vectors: this._vectors,
     });
 
     this.postMessage({
@@ -509,6 +531,8 @@ export class DataExplorerPanel {
       // Use stored tenant if available, otherwise use message tenant
       const tenantToUse = this._selectedTenant || message.tenant;
 
+      this._vectors = message.vectors ?? this._vectors;
+
       const result = await this._api.fetchObjects({
         collectionName: this._collectionName,
         tenant: tenantToUse,
@@ -520,6 +544,8 @@ export class DataExplorerPanel {
         matchMode: message.matchMode, // Pass AND/OR logic to API
         vectorSearch: message.vectorSearch, // Pass vector search params to API
         queryProfile: message.queryProfile, // Pass query profiling flag to API
+        references: this._references,
+        vectors: message.vectorSearch ? [] : this._vectors,
       });
 
       this.postMessage({
@@ -554,11 +580,66 @@ export class DataExplorerPanel {
     }
 
     const schema = await this._api.getCollectionSchema(this._collectionName);
+    this._references = schema.references ?? [];
     this.postMessage({
       command: 'schemaLoaded',
       schema,
       collectionName: this._collectionName,
       readOnly: this._isConnectionReadOnly(),
+    });
+  }
+
+  /**
+   * Resolves the cross-references of one object for the detail panel
+   */
+  private async _handleGetReferences(message: WebviewMessage): Promise<void> {
+    const { uuid } = message;
+    if (!this._api || !uuid || !UUID_PATTERN.test(uuid)) {
+      return;
+    }
+    const references = await this._api.getObjectReferences(
+      this._collectionName,
+      uuid,
+      this._references,
+      this._selectedTenant
+    );
+    this.postMessage({ command: 'referencesLoaded', uuid, references });
+  }
+
+  /**
+   * Loads the vectors of one object for the detail panel
+   */
+  private async _handleGetVectors(message: WebviewMessage): Promise<void> {
+    const { uuid } = message;
+    if (!this._api || !uuid || !UUID_PATTERN.test(uuid)) {
+      return;
+    }
+    const object = await this._api
+      .getObjectByUuid(this._collectionName, uuid, this._selectedTenant)
+      .catch(() => null);
+    this.postMessage({
+      command: 'vectorsLoaded',
+      uuid,
+      vectors: object ? (object.vectors ?? {}) : undefined,
+    });
+  }
+
+  /**
+   * Opens a referenced object in its own collection's Data Explorer
+   */
+  private async _handleOpenReference(message: WebviewMessage): Promise<void> {
+    const { uuid, collectionName } = message;
+    const isTarget = this._references.some((ref) =>
+      ref.targetCollections.some((target) => target === collectionName)
+    );
+    if (!isTarget || !uuid || !UUID_PATTERN.test(uuid)) {
+      this.postMessage({ command: 'error', error: 'Invalid cross-reference' });
+      return;
+    }
+    await vscode.commands.executeCommand('weaviate.openDataExplorer', {
+      connectionId: this._connectionId,
+      collectionName,
+      targetUuid: uuid,
     });
   }
 
@@ -646,6 +727,8 @@ export class DataExplorerPanel {
       const result = await this._api.fetchObjects({
         collectionName: this._collectionName,
         tenant: message.tenant,
+        references: this._references,
+        vectors: this._vectors,
       });
 
       this.postMessage({

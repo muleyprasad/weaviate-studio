@@ -5,6 +5,9 @@
 
 import React, { useCallback, useState } from 'react';
 import { CellRenderer } from './CellRenderer';
+import { ReferenceCell } from './ReferenceCell';
+import { VectorCell } from './VectorCell';
+import { getVectorName } from '../../utils/columns';
 import type { WeaviateObject, CollectionConfig } from '../../../types';
 
 interface TableRowProps {
@@ -139,11 +142,17 @@ function TableRowComponent({
             width: columnWidths[column] ? `${columnWidths[column]}px` : undefined,
           }}
         >
-          <CellRenderer
-            value={getCellValue(column)}
-            dataTypeHint={getDataTypeHint(column)}
-            columnName={column}
-          />
+          {getVectorName(column) !== undefined ? (
+            <VectorCell vector={object.vectors?.[getVectorName(column)!]} />
+          ) : schema?.references?.some((ref) => ref.name === column) ? (
+            <ReferenceCell references={object.references?.[column]} />
+          ) : (
+            <CellRenderer
+              value={getCellValue(column)}
+              dataTypeHint={getDataTypeHint(column)}
+              columnName={column}
+            />
+          )}
         </td>
       ))}
 
@@ -237,8 +246,8 @@ function arePropsEqual(prevProps: TableRowProps, nextProps: TableRowProps): bool
     return false;
   }
 
-  // Re-render if object UUID changes (different object)
-  if (prevProps.object.uuid !== nextProps.object.uuid) {
+  // Re-render if the object was refetched (e.g. now with vectors)
+  if (prevProps.object !== nextProps.object) {
     return false;
   }
 

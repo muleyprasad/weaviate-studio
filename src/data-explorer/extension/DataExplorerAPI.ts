@@ -32,6 +32,8 @@ import type { WeaviateClient, Collection, Vectors } from 'weaviate-client';
 import { Filters } from 'weaviate-client';
 import type {
   WeaviateObject,
+  ObjectReferences,
+  ReferencedObject,
   CollectionConfig,
   FetchObjectsParams,
   FetchObjectsResponse,
@@ -84,6 +86,12 @@ import {
   createTimeoutError,
 } from '../../shared/timeout';
 import { parseImportPayload, MAX_IMPORT_ERRORS } from './importUtils';
+import { getReferences, type ReferenceSchema } from '../../shared/references';
+import { getObjectTitle } from '../../shared/objectTitle';
+
+const MAX_REFERENCE_LABEL_LENGTH = 200;
+
+type RawReferences = Record<string, { objects?: Array<{ uuid: string; properties?: unknown }> }>;
 
 type BatchInsertResult = {
   hasErrors?: boolean;
@@ -167,7 +175,7 @@ export class DataExplorerAPI {
       const baseOptions: WeaviateQueryOptions = {
         limit: params.limit ?? 20,
         returnMetadata: ['creationTime', 'updateTime', 'distance', 'certainty'],
-        includeVector: true,
+        includeVector: this.getIncludeVector(params.vectors),
       };
 
       // Add offset for non-vector search queries (vector search uses limit only)
@@ -178,6 +186,18 @@ export class DataExplorerAPI {
       // Add properties if specified
       if (params.properties && params.properties.length > 0) {
         baseOptions.returnProperties = params.properties;
+      }
+
+      // Resolve cross-references as UUIDs only. A multi-target reference needs one
+      // query per target, so those are left to getObjectReferences().
+      const references = (params.references ?? []).filter(
+        (ref) => ref.targetCollections.length === 1
+      );
+      if (references.length > 0) {
+        baseOptions.returnReferences = references.map((ref) => ({
+          linkOn: ref.name,
+          returnProperties: [],
+        }));
       }
 
       // Add sorting if specified (only for boolean queries, not vector search)
@@ -202,10 +222,13 @@ export class DataExplorerAPI {
         if (isSingleIdFilter) {
           // Fetch single object by UUID directly
           const uuid = params.where[0].value as string;
-          const obj = await collection.query.fetchObjectById(uuid, {
-            includeVector: baseOptions.includeVector,
-            returnProperties: baseOptions.returnProperties,
-          });
+          const obj = await this.withReferenceFallback(baseOptions, (options) =>
+            collection.query.fetchObjectById(uuid, {
+              includeVector: options.includeVector,
+              returnProperties: options.returnProperties,
+              ...(options.returnReferences ? { returnReferences: options.returnReferences } : {}),
+            })
+          );
 
           if (!obj) {
             // Object not found - return empty result
@@ -226,6 +249,7 @@ export class DataExplorerAPI {
             {
               uuid: obj.uuid,
               properties: this._validateProperties(obj.properties),
+              ...this.mapReferences(obj.references, references),
               metadata: {
                 uuid: obj.uuid,
                 creationTime: obj.metadata?.creationTime?.toISOString(),
@@ -267,11 +291,8 @@ export class DataExplorerAPI {
       }
 
       // Execute appropriate query based on vector search type
-      const result = await this.executeQuery(
-        collection,
-        baseOptions,
-        params.vectorSearch,
-        params.queryProfile
+      const result = await this.withReferenceFallback(baseOptions, (options) =>
+        this.executeQuery(collection, options, params.vectorSearch, params.queryProfile)
       );
 
       // Transform result to our format
@@ -279,6 +300,7 @@ export class DataExplorerAPI {
         (obj: {
           uuid: string;
           properties: unknown;
+          references?: unknown;
           metadata?: {
             creationTime?: Date;
             updateTime?: Date;
@@ -290,6 +312,7 @@ export class DataExplorerAPI {
         }) => ({
           uuid: obj.uuid,
           properties: this._validateProperties(obj.properties),
+          ...this.mapReferences(obj.references, references),
           metadata: {
             uuid: obj.uuid,
             creationTime: obj.metadata?.creationTime?.toISOString(),
@@ -472,6 +495,10 @@ export class DataExplorerAPI {
 
     if (options.returnProperties) {
       vectorOptions.returnProperties = options.returnProperties;
+    }
+
+    if (options.returnReferences) {
+      vectorOptions.returnReferences = options.returnReferences;
     }
 
     if (options.filters) {
@@ -777,6 +804,7 @@ export class DataExplorerAPI {
         name: config.name,
         description: config.description || undefined,
         properties: this.transformProperties(config.properties),
+        references: getReferences(config),
         vectorizerConfig: config.vectorizers,
         generativeConfig: config.generative,
         replicationConfig: config.replication,
@@ -837,6 +865,138 @@ export class DataExplorerAPI {
       console.error('Error fetching object by UUID:', error);
       throw error;
     }
+  }
+
+  /**
+   * Converts selected vector names to the client's `includeVector` option
+   */
+  private getIncludeVector(vectors?: string[]): boolean | string[] {
+    // Collections with a single unnamed vector report it as "default", but
+    // Weaviate returns nothing when it is requested by that name.
+    if (!vectors || vectors.includes('default')) {
+      return true;
+    }
+    return vectors.length > 0 ? vectors : false;
+  }
+
+  /**
+   * Adds all vectors to table objects, which carry only the selected ones
+   */
+  private async addVectors(
+    objects: WeaviateObject[],
+    collectionName: string,
+    tenant?: string
+  ): Promise<WeaviateObject[]> {
+    const missing = objects.filter((obj) => !obj.vector).map((obj) => obj.uuid);
+    if (missing.length === 0) {
+      return objects;
+    }
+    const collection = tenant
+      ? this.client.collections.use(collectionName).withTenant(tenant)
+      : this.client.collections.get(collectionName);
+    const result = await collection.query.fetchObjects({
+      filters: collection.filter.byId().containsAny(missing),
+      includeVector: true,
+      returnProperties: [],
+      limit: missing.length,
+    });
+    const vectors = new Map(result.objects.map((obj) => [obj.uuid as string, obj.vectors]));
+    return objects.map((obj) =>
+      vectors.has(obj.uuid) ? { ...obj, vectors: vectors.get(obj.uuid) } : obj
+    );
+  }
+
+  /**
+   * Runs a query, retrying without cross-references if it fails. Weaviate rejects
+   * the whole query when a reference's target collection no longer exists, and
+   * that must not stop the objects themselves from loading.
+   */
+  private async withReferenceFallback<T>(
+    options: WeaviateQueryOptions,
+    run: (options: WeaviateQueryOptions) => Promise<T>
+  ): Promise<T> {
+    try {
+      return await run(options);
+    } catch (error) {
+      if (!options.returnReferences || isTimeoutError(error)) {
+        throw error;
+      }
+      const { returnReferences: _omitted, ...withoutReferences } = options;
+      const result = await run(withoutReferences);
+      console.warn('Loaded objects without cross-references:', error);
+      return result;
+    }
+  }
+
+  /**
+   * Maps the references of a raw object, given the ones that were requested.
+   * `raw` is undefined when the query ran without references.
+   */
+  private mapReferences(
+    raw: unknown,
+    requested: ReferenceSchema[]
+  ): { references?: ObjectReferences } {
+    if (!raw || requested.length === 0) {
+      return {};
+    }
+    const references: ObjectReferences = {};
+    for (const { name, targetCollections } of requested) {
+      references[name] = ((raw as RawReferences)[name]?.objects ?? []).map((obj) => ({
+        uuid: obj.uuid,
+        collection: targetCollections[0],
+      }));
+    }
+    return { references };
+  }
+
+  /**
+   * Resolves all cross-references of one object, with a readable label for each target.
+   * Each target collection is queried separately: the client returns only one target
+   * per reference property, and one missing target must not hide the others.
+   */
+  async getObjectReferences(
+    collectionName: string,
+    uuid: string,
+    references: ReferenceSchema[],
+    tenant?: string
+  ): Promise<ObjectReferences> {
+    const collection = tenant
+      ? this.client.collections.use(collectionName).withTenant(tenant)
+      : this.client.collections.get(collectionName);
+
+    const result: ObjectReferences = {};
+    await Promise.all(
+      references.map(async ({ name, targetCollections }) => {
+        const perTarget = await Promise.all(
+          targetCollections.map(async (target): Promise<ReferencedObject[] | null> => {
+            try {
+              const obj = await collection.query.fetchObjectById(uuid, {
+                returnProperties: [],
+                returnReferences: [{ linkOn: name, targetCollection: target }],
+              } as Record<string, unknown>);
+              const raw = (obj?.references as RawReferences | undefined)?.[name]?.objects ?? [];
+              return raw.map((ref) => ({
+                uuid: ref.uuid,
+                collection: target,
+                label: getObjectTitle(this._validateProperties(ref.properties))?.slice(
+                  0,
+                  MAX_REFERENCE_LABEL_LENGTH
+                ),
+              }));
+            } catch (error) {
+              console.warn(`Failed to load reference "${name}" to "${target}":`, error);
+              return null;
+            }
+          })
+        );
+        const loaded = perTarget.filter((refs): refs is ReferencedObject[] => refs !== null);
+        // Leave the key out when nothing could be loaded, so it doesn't read as "none"
+        if (loaded.length > 0) {
+          result[name] = loaded.flat();
+        }
+      })
+    );
+    return result;
   }
 
   /**
@@ -1353,6 +1513,9 @@ export class DataExplorerAPI {
         case 'currentPage':
           // Use provided current objects
           objects = params.currentObjects || [];
+          if (params.options.includeVectors) {
+            objects = await this.addVectors(objects, params.collectionName, params.tenant);
+          }
           break;
 
         case 'filtered':

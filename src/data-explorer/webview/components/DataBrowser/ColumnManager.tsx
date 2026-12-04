@@ -5,6 +5,7 @@
 
 import React, { useCallback, useState, useRef, useEffect, useMemo } from 'react';
 import { useDataState, useUIState, useUIActions } from '../../context';
+import { getAllColumnNames, getColumnLabel, getColumnNames } from '../../utils/columns';
 
 interface ColumnManagerProps {
   isOpen: boolean;
@@ -20,15 +21,16 @@ export function ColumnManager({ isOpen, onClose }: ColumnManagerProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Get all available columns
-  const allColumns = useMemo(() => {
-    return ['uuid', ...(dataState.schema?.properties?.map((p) => p.name) || [])];
-  }, [dataState.schema]);
+  const allColumns = useMemo(() => getAllColumnNames(dataState.schema), [dataState.schema]);
 
-  // Empty `visibleColumns` means "show every column", so resolve that default here.
+  // Empty `visibleColumns` means "show the default columns", so resolve that default here.
   // Otherwise no checkbox appears checked, and toggling one column would hide all the others.
   const effectiveVisibleColumns = useMemo(
-    () => (uiState.visibleColumns.length === 0 ? allColumns : uiState.visibleColumns),
-    [allColumns, uiState.visibleColumns]
+    () =>
+      uiState.visibleColumns.length === 0
+        ? getColumnNames(dataState.schema)
+        : uiState.visibleColumns,
+    [dataState.schema, uiState.visibleColumns]
   );
 
   // Filter columns based on search
@@ -156,7 +158,9 @@ export function ColumnManager({ isOpen, onClose }: ColumnManagerProps) {
                     disabled={isUuid && isVisible} // Can't hide uuid
                     aria-label={`Toggle ${column} visibility`}
                   />
-                  <span className="column-name">{isUuid ? '_id (uuid)' : column}</span>
+                  <span className="column-name">
+                    {isUuid ? '_id (uuid)' : getColumnLabel(column, dataState.schema)}
+                  </span>
                 </label>
 
                 <button

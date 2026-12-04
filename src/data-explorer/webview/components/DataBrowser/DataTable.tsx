@@ -7,6 +7,7 @@ import React, { useCallback, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { TableHeader } from './TableHeader';
 import { TableRow } from './TableRow';
+import { getAllColumnNames, getColumnNames } from '../../utils/columns';
 import { Pagination } from './Pagination';
 import { ColumnManager } from './ColumnManager';
 import { NoObjectsEmptyState } from '../common';
@@ -50,15 +51,15 @@ export function DataTable({
       return [];
     }
 
-    const allColumns = ['uuid', ...(dataState.schema.properties || []).map((p) => p.name)];
-
-    // If no custom visible columns set, show all
+    // If no custom visible columns set, show the default ones
     if (uiState.visibleColumns.length === 0) {
-      return allColumns;
+      return getColumnNames(dataState.schema);
     }
 
     // Filter to only visible columns
-    return allColumns.filter((col) => uiState.visibleColumns.includes(col));
+    return getAllColumnNames(dataState.schema).filter((col) =>
+      uiState.visibleColumns.includes(col)
+    );
   }, [dataState.schema, uiState.visibleColumns]);
 
   // Calculate if all rows are selected

@@ -281,6 +281,12 @@
                     });
                     break;
 
+                case 'getVectors': {
+                    const { vector } = objects.find((object) => object.uuid === message.uuid);
+                    send({ command: 'vectorsLoaded', uuid: message.uuid, vectors: { default: vector } });
+                    break;
+                }
+
                 case 'getTenants':
                     send({ command: 'tenantsLoaded', tenants: [], isMultiTenant: false });
                     break;

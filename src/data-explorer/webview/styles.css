@@ -565,6 +565,50 @@
     font-family: var(--vscode-editor-font-family, monospace);
 }
 
+.cell-reference {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.reference-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--vscode-textLink-foreground);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.reference-link:hover {
+    text-decoration: underline;
+}
+
+.reference-group + .reference-group {
+    margin-top: 12px;
+}
+
+.reference-name {
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.reference-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.reference-list li {
+    margin-bottom: 6px;
+}
+
+.reference-target {
+    display: block;
+    color: var(--vscode-descriptionForeground);
+    font-size: 11px;
+}
+
 .cell-date {
     color: var(--vscode-descriptionForeground);
 }
@@ -1594,6 +1638,29 @@ body:has(.vector-search-panel.open) .detail-panel {
     background-color: var(--vscode-textCodeBlock-background, rgba(255, 255, 255, 0.1));
     border-radius: 4px;
     overflow-x: auto;
+    cursor: pointer;
+}
+
+.vector-preview:hover {
+    outline: 1px solid var(--vscode-focusBorder);
+}
+
+.copy-vector-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    padding: 3px 8px;
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--vscode-foreground);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.copy-vector-btn:hover {
+    background-color: var(--vscode-list-hoverBackground);
 }
 
 .vector-preview code {

@@ -53,6 +53,9 @@ export type WeaviateSortBuilder = unknown;
  * Compatible with Weaviate SDK query methods
  */
 export interface WeaviateQueryOptions {
+  /** Cross-references to resolve */
+  returnReferences?: Array<{ linkOn: string; returnProperties?: string[] }>;
+
   /** Maximum number of results to return */
   limit: number;
 
@@ -72,7 +75,7 @@ export interface WeaviateQueryOptions {
   filters?: WeaviateFilter;
 
   /** Include vector embeddings in results */
-  includeVector?: boolean;
+  includeVector?: boolean | string[];
 }
 
 /**
@@ -80,6 +83,9 @@ export interface WeaviateQueryOptions {
  * Extends base options with vector-specific parameters
  */
 export interface WeaviateVectorQueryOptions extends Omit<WeaviateQueryOptions, 'offset' | 'sort'> {
+  /** Cross-references to resolve */
+  returnReferences?: Array<{ linkOn: string; returnProperties?: string[] }>;
+
   /** Minimum certainty threshold (0-1) */
   certainty?: number;
 
@@ -121,6 +127,7 @@ export interface WeaviateHybridQueryOptions extends WeaviateVectorQueryOptions {
 export interface WeaviateRawObject {
   uuid: string;
   properties: unknown;
+  references?: unknown;
   metadata?: {
     creationTime?: Date;
     updateTime?: Date;
