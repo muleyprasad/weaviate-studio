@@ -106,8 +106,8 @@ export function supportsQueryProfiling(serverVersion: string): boolean {
 
 /**
  * Check if MMR diversity selection is supported.
- * GA in Weaviate v1.39.0 for near-* and hybrid queries. The 3.14 client
- * serializes `diversity` on hybrid even though the type omits it.
+ * GA in Weaviate v1.39.0. The UI offers it for near-* queries only:
+ * weaviate-client 3.14 does not serialize `diversity` on hybrid (#88).
  */
 export function supportsMMR(serverVersion: string): boolean {
   return isVersionAtLeast(serverVersion, 1, 39, 0);

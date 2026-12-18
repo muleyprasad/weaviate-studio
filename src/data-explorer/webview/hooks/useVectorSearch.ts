@@ -242,7 +242,7 @@ export function useVectorSearch() {
       limit?: number;
       distanceMetric?: string;
       targetVector?: typeof resolvedTargetVector;
-      // MMR diversity selection (Weaviate ≥ 1.39, including hybrid)
+      // MMR diversity selection (Weaviate ≥ 1.39, near-* queries)
       diversity?: MmrDiversityOptions;
       boost?: BoostRequest;
       // Hybrid-specific params
@@ -331,10 +331,10 @@ export function useVectorSearch() {
       return;
     }
 
-    // MMR diversity selection (GA in Weaviate 1.39), including hybrid.
-    // Client 3.14 types `diversity` only on near-search, but its serializer
-    // still writes `selection` for hybrid when the field is present.
-    if (searchParams.mmrEnabled) {
+    // MMR diversity selection (GA in Weaviate 1.39). Near-* queries only:
+    // weaviate-client 3.14's hybrid serializer never writes `selection`,
+    // so diversity on hybrid would be silently dropped (see #88).
+    if (searchParams.mmrEnabled && vectorSearchPayload.type !== 'hybrid') {
       // The server rejects a diversity block with no candidate limit and requires
       // 1 <= limit <= the query limit, so fall back to the result count and clamp.
       vectorSearchPayload.diversity = {

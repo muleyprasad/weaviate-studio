@@ -764,25 +764,28 @@ export function VectorSearchPanel({
                 </button>
               )}
 
-              <label
-                className={`search-toggle ${!mmrSupported ? 'is-unavailable' : ''}`}
-                htmlFor="mmr-toggle"
-                title={
-                  mmrSupported
-                    ? 'Re-rank results with MMR to reduce redundancy. Balance trades diversity (0) against relevance (1). Works on hybrid search as well as vector search.'
-                    : 'MMR diversity selection requires Weaviate 1.39 or newer.'
-                }
-              >
-                <input
-                  type="checkbox"
-                  id="mmr-toggle"
-                  checked={searchParams.mmrEnabled}
-                  onChange={(e) => actions.setSearchParams({ mmrEnabled: e.target.checked })}
-                  disabled={isSearching || !mmrSupported}
-                />
-                <span>Diversify</span>
-                {!mmrSupported && <span className="toggle-hint">1.39+</span>}
-              </label>
+              {/* MMR on hybrid needs a newer weaviate-client: 3.14's hybrid serializer drops `selection` (#88) */}
+              {searchMode !== 'hybrid' && (
+                <label
+                  className={`search-toggle ${!mmrSupported ? 'is-unavailable' : ''}`}
+                  htmlFor="mmr-toggle"
+                  title={
+                    mmrSupported
+                      ? 'Re-rank results with MMR to reduce redundancy. Balance trades diversity (0) against relevance (1).'
+                      : 'MMR diversity selection requires Weaviate 1.39 or newer.'
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    id="mmr-toggle"
+                    checked={searchParams.mmrEnabled}
+                    onChange={(e) => actions.setSearchParams({ mmrEnabled: e.target.checked })}
+                    disabled={isSearching || !mmrSupported}
+                  />
+                  <span>Diversify</span>
+                  {!mmrSupported && <span className="toggle-hint">1.39+</span>}
+                </label>
+              )}
 
               <label
                 className={`search-toggle ${!boostSupported ? 'is-unavailable' : ''}`}
@@ -804,7 +807,7 @@ export function VectorSearchPanel({
                 {!boostSupported && <span className="toggle-hint">1.39+</span>}
               </label>
 
-              {searchParams.mmrEnabled && mmrSupported && (
+              {searchParams.mmrEnabled && mmrSupported && searchMode !== 'hybrid' && (
                 <span className="mmr-balance">
                   <input
                     type="range"

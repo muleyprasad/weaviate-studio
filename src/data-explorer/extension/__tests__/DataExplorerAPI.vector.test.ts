@@ -567,11 +567,10 @@ describe('DataExplorerAPI - Vector Search', () => {
       expect(result.objects).toHaveLength(2);
     });
 
-    test('forwards hybrid MMR diversity and a filter boost', async () => {
+    test('forwards a filter boost on hybrid search', async () => {
       const vectorSearch: VectorSearchParams = {
         type: 'hybrid',
         text: 'refund',
-        diversity: { type: 'mmr', balance: 0.3, limit: 20 },
         boost: {
           weight: 0.4,
           depth: 50,
@@ -589,7 +588,6 @@ describe('DataExplorerAPI - Vector Search', () => {
       expect(mockCollection.query.hybrid).toHaveBeenCalledWith(
         'refund',
         expect.objectContaining({
-          diversity: { type: 'mmr', balance: 0.3, limit: 20 },
           boost: expect.objectContaining({
             weight: 0.4,
             depth: 50,

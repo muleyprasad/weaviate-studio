@@ -2806,14 +2806,24 @@ export function activate(context: vscode.ExtensionContext) {
                       }
                     } else if (msg.command === 'cancelRestore') {
                       try {
-                        const cancelStatus = await client.backup.cancel({
+                        const cancelled = await client.backup.cancel({
                           backupId: msg.backupId,
                           backend: msg.backend,
                           operation: 'restore',
                         });
+                        if (!cancelled) {
+                          throw new Error(
+                            'Weaviate did not accept the cancel request for this restore.'
+                          );
+                        }
+                        // cancel() only returns a boolean; send the panel a real status object.
+                        const statusAfterCancel = await client.backup.getRestoreStatus({
+                          backupId: msg.backupId,
+                          backend: msg.backend,
+                        });
                         postMsg({
                           command: 'restoreStatus',
-                          status: cancelStatus,
+                          status: statusAfterCancel,
                         });
                       } catch (error) {
                         postMsg({
@@ -3198,14 +3208,22 @@ export function activate(context: vscode.ExtensionContext) {
             // Handle additional messages
             if (message.command === 'cancelRestore') {
               try {
-                const cancelStatus = await client.backup.cancel({
+                const cancelled = await client.backup.cancel({
                   backupId: message.backupId,
                   backend: message.backend,
                   operation: 'restore',
                 });
+                if (!cancelled) {
+                  throw new Error('Weaviate did not accept the cancel request for this restore.');
+                }
+                // cancel() only returns a boolean; send the panel a real status object.
+                const statusAfterCancel = await client.backup.getRestoreStatus({
+                  backupId: message.backupId,
+                  backend: message.backend,
+                });
                 postMessage({
                   command: 'restoreStatus',
-                  status: cancelStatus,
+                  status: statusAfterCancel,
                 });
               } catch (error) {
                 postMessage({

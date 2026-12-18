@@ -145,7 +145,9 @@ export function BackupRestoreWebview() {
           if (message.status && message.status.error && message.status.error.includes('404')) {
             setRestoreStatus(null);
           } else {
-            setRestoreStatus(message.status);
+            // Only accept a real status object; anything else would break the
+            // render, which reads restoreStatus.status as a string.
+            setRestoreStatus(typeof message.status?.status === 'string' ? message.status : null);
             // If restore is in progress, enable auto-refresh
             if (
               message.status &&

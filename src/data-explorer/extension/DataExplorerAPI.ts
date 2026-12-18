@@ -494,7 +494,7 @@ export class DataExplorerAPI {
       vectorOptions.distanceMetric = vectorSearch.distanceMetric;
     }
 
-    // MMR diversity selection (Weaviate ≥ 1.39), including hybrid.
+    // MMR diversity selection (Weaviate ≥ 1.39, near-* queries).
     // The webview version-gates the UI; we simply pass the option through.
     if (vectorSearch.diversity) {
       vectorOptions.diversity = vectorSearch.diversity;

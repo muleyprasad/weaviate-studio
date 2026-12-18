@@ -136,7 +136,9 @@ export function applyVectorIndexChoices<T extends Record<string, unknown>>(
     indexConfig.filterStrategy = strategy;
   }
   if (choices.rqBits === '1' || choices.rqBits === '4' || choices.rqBits === '8') {
-    indexConfig.quantizer = { type: 'rq', bits: Number(choices.rqBits) };
+    // REST /v1/schema shape (what the client's own create path sends): a
+    // top-level `rq` block, not the client-side `quantizer: { type }` form.
+    indexConfig.rq = { enabled: true, bits: Number(choices.rqBits) };
   }
   const factorRaw = choices.rescoreFactor?.trim();
   if (factorRaw) {
@@ -192,9 +194,12 @@ export function describeVectorIndex(value: unknown): string | undefined {
     return undefined;
   }
   const record = value as Record<string, any>;
-  const index = record.vectorIndexConfig || record.vectorIndex;
-  const type = record.vectorIndexType || index?.type;
-  const quantizer = index?.quantizer;
+  // Accept both the client config shape (`indexType` / `indexConfig`, which is
+  // what the tree passes) and the REST schema shape (`vectorIndexType` /
+  // `vectorIndexConfig`).
+  const index = record.indexConfig || record.vectorIndexConfig || record.vectorIndex;
+  const type = record.indexType || record.vectorIndexType || index?.type;
+  const quantizer = index?.quantizer || restQuantizer(index);
   const bits = quantizer?.bits;
   const quant = quantizer?.type
     ? bits !== undefined && bits !== null
@@ -210,4 +215,18 @@ export function describeVectorIndex(value: unknown): string | undefined {
     factor !== undefined && factor !== null ? `rescore ${factor}` : undefined,
   ].filter((part) => typeof part === 'string' && part.length > 0);
   return parts.length > 0 ? parts.join(' · ') : undefined;
+}
+
+/** Reads the enabled quantizer from a REST `vectorIndexConfig` (pq/bq/sq/rq blocks). */
+function restQuantizer(index: any): { type: string; bits?: number } | undefined {
+  if (!index || typeof index !== 'object') {
+    return undefined;
+  }
+  for (const type of ['pq', 'bq', 'sq', 'rq']) {
+    const block = index[type];
+    if (block && typeof block === 'object' && block.enabled === true) {
+      return { type, bits: typeof block.bits === 'number' ? block.bits : undefined };
+    }
+  }
+  return undefined;
 }

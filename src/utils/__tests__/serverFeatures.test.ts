@@ -118,7 +118,7 @@ describe('applyVectorIndexChoices', () => {
       class: 'Article',
       vectorIndexType: 'hfresh',
       vectorIndexConfig: {
-        quantizer: { type: 'rq', bits: 4 },
+        rq: { enabled: true, bits: 4 },
         rescoreFactor: 1.5,
       },
     });
@@ -135,11 +135,11 @@ describe('applyVectorIndexChoices', () => {
       vectorConfig: {
         title: {
           vectorIndexType: 'hnsw',
-          vectorIndexConfig: { filterStrategy: 'pathseer', quantizer: { type: 'rq', bits: 8 } },
+          vectorIndexConfig: { filterStrategy: 'pathseer', rq: { enabled: true, bits: 8 } },
         },
         body: {
           vectorIndexType: 'hnsw',
-          vectorIndexConfig: { filterStrategy: 'pathseer', quantizer: { type: 'rq', bits: 8 } },
+          vectorIndexConfig: { filterStrategy: 'pathseer', rq: { enabled: true, bits: 8 } },
         },
       },
     });
@@ -164,6 +164,25 @@ describe('describeVectorIndex', () => {
         },
       })
     ).toBe('hnsw · rq-4 · pathseer · rescore 2');
+  });
+
+  it('reads the client config shape the tree passes', () => {
+    expect(
+      describeVectorIndex({
+        vectorizer: { name: 'none' },
+        indexType: 'hnsw',
+        indexConfig: { filterStrategy: 'acorn', quantizer: { type: 'rq', bits: 8 } },
+      })
+    ).toBe('hnsw · rq-8 · acorn');
+  });
+
+  it('reads an enabled REST quantizer block', () => {
+    expect(
+      describeVectorIndex({
+        vectorIndexType: 'hnsw',
+        vectorIndexConfig: { rq: { enabled: true, bits: 4 }, pq: { enabled: false } },
+      })
+    ).toBe('hnsw · rq-4');
   });
 
   it('returns nothing when the vector has no index details', () => {

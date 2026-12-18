@@ -47,8 +47,8 @@ export function generateTypeScriptSnippet(params: {
     options.push(`    alpha: ${searchParams.hybridAlpha}`);
   }
 
-  // Add MMR diversity selection if applicable (Weaviate ≥ 1.39, including hybrid)
-  if (searchParams.mmrEnabled) {
+  // Add MMR diversity selection if applicable (Weaviate ≥ 1.39, near-* queries)
+  if (searchParams.mmrEnabled && searchMode !== 'hybrid') {
     const mmrParts = [
       `type: "mmr"`,
       `balance: ${searchParams.mmrBalance}`,
@@ -148,8 +148,9 @@ export function generatePythonSnippet(params: {
     kwargs.push(`alpha=${searchParams.hybridAlpha}`);
   }
 
-  // Add MMR diversity selection if applicable (Weaviate ≥ 1.39, including hybrid)
-  if (searchParams.mmrEnabled) {
+  // Add MMR diversity selection if applicable (Weaviate ≥ 1.39, near-* queries;
+  // requires a Python client version with 1.39 MMR support)
+  if (searchParams.mmrEnabled && searchMode !== 'hybrid') {
     const mmrParts = [
       `"type": "mmr"`,
       `"balance": ${searchParams.mmrBalance}`,
