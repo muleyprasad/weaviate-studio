@@ -3,6 +3,7 @@ import {
   backupCreateBody,
   buildObjectTtlUpdate,
   describeVectorIndex,
+  objectTtlFormFromConfig,
   userExpirationBody,
 } from '../serverFeatures';
 
@@ -50,6 +51,39 @@ describe('buildObjectTtlUpdate', () => {
     expect(() =>
       buildObjectTtlUpdate({ enabled: true, basis: 'property', defaultTTLSeconds: 60 })
     ).toThrow(/property name/);
+  });
+});
+
+describe('objectTtlFormFromConfig', () => {
+  it('reads the client names for creation and update time', () => {
+    expect(
+      objectTtlFormFromConfig({
+        enabled: true,
+        deleteOn: 'creationTime',
+        defaultTTLSeconds: 3600,
+        filterExpiredObjects: true,
+      })
+    ).toMatchObject({ basis: 'creation', propertyName: '', defaultTTLSeconds: 3600 });
+    expect(
+      objectTtlFormFromConfig({ enabled: true, deleteOn: 'updateTime', defaultTTLSeconds: 120 })
+    ).toMatchObject({ basis: 'update', propertyName: '' });
+  });
+
+  it('also accepts the raw server deleteOn values', () => {
+    expect(objectTtlFormFromConfig({ deleteOn: '_creationTimeUnix' }).basis).toBe('creation');
+    expect(objectTtlFormFromConfig({ deleteOn: '_lastUpdateTimeUnix' }).basis).toBe('update');
+  });
+
+  it('keeps a date property name', () => {
+    expect(
+      objectTtlFormFromConfig({ enabled: true, deleteOn: 'expiresAt', defaultTTLSeconds: -60 })
+    ).toEqual({
+      enabled: true,
+      basis: 'property',
+      defaultTTLSeconds: -60,
+      propertyName: 'expiresAt',
+      filterExpiredObjects: false,
+    });
   });
 });
 

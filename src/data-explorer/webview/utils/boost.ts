@@ -26,15 +26,33 @@ export function boostRequestFromSearch(input: {
   if (condition.kind === 'filter' && !condition.value?.trim()) {
     throw new Error('A filter boost needs a value to prefer');
   }
-  if (condition.kind === 'timeDecay' && !condition.scale?.trim()) {
-    throw new Error('Time decay needs a scale such as 30d');
+  if (condition.kind === 'timeDecay') {
+    if (!condition.scale?.trim()) {
+      throw new Error('Time decay needs a scale such as 30d');
+    }
+    if (!condition.origin?.trim()) {
+      condition.origin = 'now';
+    }
   }
   if (condition.kind === 'numericDecay') {
     if (condition.origin === undefined || condition.origin.trim() === '') {
       throw new Error('Numeric decay needs an origin');
     }
-    if (!condition.scale?.trim() || Number.isNaN(Number(condition.scale))) {
-      throw new Error('Numeric decay needs a numeric scale');
+    const scale = Number(condition.scale);
+    if (!condition.scale?.trim() || !Number.isFinite(scale) || scale <= 0) {
+      throw new Error('Numeric decay needs a scale greater than 0');
+    }
+  }
+  if (condition.kind === 'timeDecay' || condition.kind === 'numericDecay') {
+    const rawDecay = condition.decay?.trim();
+    if (rawDecay) {
+      const decay = Number(rawDecay);
+      if (!Number.isFinite(decay) || decay <= 0 || decay > 1) {
+        throw new Error('Decay must be greater than 0 and at most 1');
+      }
+      condition.decay = rawDecay;
+    } else {
+      delete condition.decay;
     }
   }
 

@@ -249,7 +249,8 @@ export interface BoostConditionInput {
   scale?: string;
   origin?: string;
   curve?: BoostCurve;
-  decay?: number;
+  /** Optional falloff at one scale of distance. A number in (0, 1], kept as text while typing. */
+  decay?: string;
   weight?: number;
 }
 

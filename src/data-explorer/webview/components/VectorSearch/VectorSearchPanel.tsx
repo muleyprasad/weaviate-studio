@@ -962,6 +962,43 @@ export function VectorSearchPanel({
                         />
                       </label>
                     )}
+                    {searchParams.boostCondition.kind === 'timeDecay' && (
+                      <label>
+                        Origin
+                        <input
+                          type="text"
+                          value={searchParams.boostCondition.origin || ''}
+                          disabled={isSearching}
+                          placeholder="now"
+                          onChange={(e) =>
+                            actions.setSearchParams({
+                              boostCondition: {
+                                ...searchParams.boostCondition,
+                                origin: e.target.value,
+                              },
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                    <label>
+                      Decay
+                      <input
+                        type="text"
+                        value={searchParams.boostCondition.decay || ''}
+                        disabled={isSearching}
+                        placeholder="0.5"
+                        aria-label="Boost decay"
+                        onChange={(e) =>
+                          actions.setSearchParams({
+                            boostCondition: {
+                              ...searchParams.boostCondition,
+                              decay: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
                     <label>
                       Curve
                       <select

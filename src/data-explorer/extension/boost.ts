@@ -34,13 +34,15 @@ export function toClientBoost(
       };
       break;
     case 'timeDecay':
+      // The client type calls this `decay`, but 3.14's serializer only copies
+      // the proto field `decayValue`. An empty origin is "now".
       func = {
         type: 'timeDecay',
         property: condition.property,
         scale: condition.scale,
-        ...(condition.origin ? { origin: condition.origin } : {}),
+        origin: condition.origin?.trim() || 'now',
         ...(condition.curve ? { curve: condition.curve } : {}),
-        ...(condition.decay !== undefined ? { decay: condition.decay } : {}),
+        ...(condition.decay?.trim() ? { decayValue: Number(condition.decay) } : {}),
       };
       break;
     case 'numericDecay':
@@ -50,7 +52,7 @@ export function toClientBoost(
         origin: Number(condition.origin),
         scale: Number(condition.scale),
         ...(condition.curve ? { curve: condition.curve } : {}),
-        ...(condition.decay !== undefined ? { decay: condition.decay } : {}),
+        ...(condition.decay?.trim() ? { decayValue: Number(condition.decay) } : {}),
       };
       break;
     default:

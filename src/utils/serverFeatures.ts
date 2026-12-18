@@ -52,6 +52,44 @@ export function buildObjectTtlUpdate(input: ObjectTtlInput): {
   };
 }
 
+export interface ObjectTtlFormState {
+  enabled: boolean;
+  basis: 'creation' | 'update' | 'property';
+  defaultTTLSeconds: number;
+  propertyName: string;
+  filterExpiredObjects: boolean;
+}
+
+/**
+ * The client remaps REST deleteOn when config is read:
+ * `_creationTimeUnix` becomes `creationTime`, `_lastUpdateTimeUnix` becomes `updateTime`.
+ * A date property keeps its name. The form has to accept both shapes.
+ */
+export function objectTtlFormFromConfig(ttl?: {
+  enabled?: unknown;
+  deleteOn?: unknown;
+  defaultTTLSeconds?: unknown;
+  filterExpiredObjects?: unknown;
+}): ObjectTtlFormState {
+  const deleteOn = typeof ttl?.deleteOn === 'string' ? ttl.deleteOn : '';
+  let basis: ObjectTtlFormState['basis'] = 'creation';
+  let propertyName = '';
+  if (deleteOn === 'updateTime' || deleteOn === '_lastUpdateTimeUnix') {
+    basis = 'update';
+  } else if (deleteOn && deleteOn !== 'creationTime' && deleteOn !== '_creationTimeUnix') {
+    basis = 'property';
+    propertyName = deleteOn;
+  }
+  const seconds = ttl?.defaultTTLSeconds;
+  return {
+    enabled: ttl?.enabled === true,
+    basis,
+    defaultTTLSeconds: typeof seconds === 'number' && Number.isFinite(seconds) ? seconds : 86400,
+    propertyName,
+    filterExpiredObjects: ttl?.filterExpiredObjects === true,
+  };
+}
+
 /** Body for PUT /v1/users/db/{id}/expiration. Empty input means "leave it unchanged". */
 export function userExpirationBody(input: {
   expiresAt?: string;

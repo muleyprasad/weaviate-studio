@@ -24,7 +24,12 @@ import type { FilterCondition, FilterMatchMode } from './data-explorer/types';
 import { AliasPanel } from './views/AliasPanel';
 import { EditMultiTenancyPanel } from './views/EditMultiTenancyPanel';
 import { EditObjectTtlPanel } from './views/EditObjectTtlPanel';
-import { backupCreateBody, buildObjectTtlUpdate, userExpirationBody } from './utils/serverFeatures';
+import {
+  backupCreateBody,
+  buildObjectTtlUpdate,
+  objectTtlFormFromConfig,
+  userExpirationBody,
+} from './utils/serverFeatures';
 import { ManageTenantsPanel, TenantEntry } from './views/ManageTenantsPanel';
 import { isVersionAtLeast } from './data-explorer/webview/utils/versionCheck';
 import { RbacRolePanel } from './views/RbacRolePanel';
@@ -2225,25 +2230,15 @@ export function activate(context: vscode.ExtensionContext) {
         }
         const conn = connectionManager.getConnection(connectionId);
         const config = await client.collections.get(collectionName).config.get();
-        const ttl = (config as { objectTTL?: Record<string, unknown> }).objectTTL || {};
-        const deleteOn = typeof ttl.deleteOn === 'string' ? ttl.deleteOn : '';
-        const basis =
-          deleteOn === '_lastUpdateTimeUnix'
-            ? 'update'
-            : deleteOn && deleteOn !== '_creationTimeUnix'
-              ? 'property'
-              : 'creation';
+        const ttl = objectTtlFormFromConfig(
+          (config as { objectTTL?: Record<string, unknown> }).objectTTL
+        );
         EditObjectTtlPanel.createOrShow(
           context.extensionUri,
           connectionId,
           collectionName,
           {
-            enabled: ttl.enabled === true,
-            basis,
-            defaultTTLSeconds:
-              typeof ttl.defaultTTLSeconds === 'number' ? ttl.defaultTTLSeconds : 86400,
-            propertyName: basis === 'property' ? deleteOn : '',
-            filterExpiredObjects: ttl.filterExpiredObjects === true,
+            ...ttl,
             readOnly: conn?.readOnly === true,
           },
           async (data) => {

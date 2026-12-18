@@ -146,8 +146,9 @@ function EditObjectTtlWebview() {
                 onChange={(e) => setSeconds(e.target.value)}
               />
               <span>
-                A positive whole number. A date property may use a negative offset. 86400 is one
-                day.
+                A positive whole number for creation or update time. The server default minimum is
+                60 seconds, and those two options need timestamp indexing. A date property may use a
+                negative offset. 86400 is one day.
               </span>
             </span>
           </label>

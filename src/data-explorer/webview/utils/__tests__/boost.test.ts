@@ -34,4 +34,28 @@ describe('boostRequestFromSearch', () => {
   it('requires a positive whole-number depth', () => {
     expect(() => boostRequestFromSearch({ ...base, depth: 0 })).toThrow(/depth/);
   });
+
+  it('defaults a blank time-decay origin to now and keeps a valid decay', () => {
+    expect(
+      boostRequestFromSearch({
+        ...base,
+        condition: { kind: 'timeDecay', property: 'published', scale: '30d', decay: '0.5' },
+      }).condition
+    ).toMatchObject({ origin: 'now', decay: '0.5', scale: '30d' });
+  });
+
+  it('rejects a decay outside (0, 1]', () => {
+    expect(() =>
+      boostRequestFromSearch({
+        ...base,
+        condition: {
+          kind: 'numericDecay',
+          property: 'price',
+          origin: '50',
+          scale: '10',
+          decay: '0',
+        },
+      })
+    ).toThrow(/Decay/);
+  });
 });
