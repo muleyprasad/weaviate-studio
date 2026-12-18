@@ -309,6 +309,52 @@ describe('DataExplorerPanel', () => {
     });
   });
 
+  describe('Cross-references', () => {
+    const uuid = '123e4567-e89b-12d3-a456-426614174000';
+    const references = [{ name: 'watched', targetCollections: ['Video'] }];
+
+    async function openPanel() {
+      const panel = DataExplorerPanel.createOrShow(mockUri, 'conn1', 'Viewer', getClientFn);
+      const api = (panel as any)._api;
+      api.getCollectionSchema = jest.fn<any>().mockResolvedValue({ name: 'Viewer', references });
+      api.fetchObjects = jest.fn<any>().mockResolvedValue({ objects: [], total: 0 });
+      api.getObjectReferences = jest.fn<any>().mockResolvedValue({ watched: [] });
+      const send = (panel as any)._panel.webview.onDidReceiveMessage.mock.calls[0][0];
+      await send({ command: 'initialize' });
+      const executeCommand = jest.fn<any>();
+      require('vscode').commands.executeCommand = executeCommand;
+      return { panel, api, send, executeCommand };
+    }
+
+    it('resolves references for the table and the detail panel', async () => {
+      const { panel, api, send } = await openPanel();
+      expect(api.fetchObjects).toHaveBeenCalledWith(expect.objectContaining({ references }));
+
+      const postMessage = jest.spyOn(panel, 'postMessage');
+      await send({ command: 'getReferences', uuid });
+      expect(api.getObjectReferences).toHaveBeenCalledWith('Viewer', uuid, references, undefined);
+      expect(postMessage).toHaveBeenCalledWith({
+        command: 'referencesLoaded',
+        uuid,
+        references: { watched: [] },
+      });
+    });
+
+    it('opens only valid reference targets', async () => {
+      const { send, executeCommand } = await openPanel();
+      await send({ command: 'openReference', collectionName: 'Other', uuid });
+      await send({ command: 'openReference', collectionName: 'Video', uuid: 'nope' });
+      expect(executeCommand).not.toHaveBeenCalled();
+
+      await send({ command: 'openReference', collectionName: 'Video', uuid });
+      expect(executeCommand).toHaveBeenCalledWith('weaviate.openDataExplorer', {
+        connectionId: 'conn1',
+        collectionName: 'Video',
+        targetUuid: uuid,
+      });
+    });
+  });
+
   describe('Message Handling', () => {
     it('handles initialize message', async () => {
       const panel = DataExplorerPanel.createOrShow(mockUri, 'conn1', 'TestCollection', getClientFn);

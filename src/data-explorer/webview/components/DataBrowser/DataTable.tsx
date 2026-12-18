@@ -7,6 +7,7 @@ import React, { useCallback, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { TableHeader } from './TableHeader';
 import { TableRow } from './TableRow';
+import { getColumnNames } from '../../utils/columns';
 import { Pagination } from './Pagination';
 import { ColumnManager } from './ColumnManager';
 import { NoObjectsEmptyState } from '../common';
@@ -50,7 +51,7 @@ export function DataTable({
       return [];
     }
 
-    const allColumns = ['uuid', ...(dataState.schema.properties || []).map((p) => p.name)];
+    const allColumns = getColumnNames(dataState.schema);
 
     // If no custom visible columns set, show all
     if (uiState.visibleColumns.length === 0) {

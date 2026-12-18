@@ -8,6 +8,7 @@ import * as http from 'http';
 import * as https from 'https';
 import { WEAVIATE_INTEGRATION_HEADER } from '../../constants';
 import { getTelemetryService, TELEMETRY_EVENTS } from '../../telemetry';
+import { referencesAsProperties } from '../../shared/references';
 
 // Helper function to generate a nonce
 function getNonce() {
@@ -253,9 +254,12 @@ export class QueryEditorPanel {
           return {
             class: collection.name || '',
             description: base.description,
-            properties: (collection.properties || []).map((prop: PropertyConfig) =>
-              this._mapPropertySchema(prop)
-            ),
+            properties: [
+              ...(collection.properties || []).map((prop: PropertyConfig) =>
+                this._mapPropertySchema(prop)
+              ),
+              ...referencesAsProperties(collection),
+            ],
             vectorizer,
             vectorizers,
             vectorNames,

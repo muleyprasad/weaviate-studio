@@ -68,6 +68,9 @@ export function getSortabilityMessage(
 
   const property = schema?.properties?.find((p) => p.name === columnName);
   if (!property) {
+    if (schema?.references?.some((ref) => ref.name === columnName)) {
+      return 'Cross-reference columns cannot be sorted';
+    }
     return 'Column not found in schema';
   }
 

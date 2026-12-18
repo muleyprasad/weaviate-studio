@@ -4,11 +4,27 @@
  */
 
 import type { Vectors } from 'weaviate-client';
+import type { ReferenceSchema } from '../../shared/references';
 
 // Weaviate object structure
+/** An object that a cross-reference points to */
+export interface ReferencedObject {
+  uuid: string;
+  collection: string;
+  label?: string;
+}
+
+/**
+ * Referenced objects by reference property. A missing key means the references
+ * were not loaded; an empty array means there are none.
+ */
+export type ObjectReferences = Record<string, ReferencedObject[]>;
+
 export interface WeaviateObject {
   uuid: string;
   properties: Record<string, unknown>;
+  // Kept out of `properties`, which the edit dialog sends back on save
+  references?: ObjectReferences;
   metadata?: WeaviateObjectMetadata;
   vector?: number[];
   vectors?: Vectors;
@@ -69,6 +85,7 @@ export interface CollectionConfig {
   name: string;
   description?: string;
   properties?: PropertyConfig[];
+  references?: ReferenceSchema[];
   vectorizerConfig?: unknown;
   generativeConfig?: unknown;
   replicationConfig?: unknown;
@@ -278,6 +295,7 @@ export interface FetchObjectsParams {
   matchMode?: FilterMatchMode; // Phase 2: AND/OR logic
   vectorSearch?: VectorSearchParams; // Phase 3: Vector search support
   queryProfile?: boolean; // Query profiling (Weaviate ≥ 1.36.9)
+  references?: ReferenceSchema[]; // Cross-references to resolve (none by default)
 }
 
 // Fetch response type
@@ -312,7 +330,9 @@ export type ExtensionMessageCommand =
   | 'objectDeleted'
   | 'readOnlyChanged'
   // Integration: deep-link to a specific object from external panels
-  | 'openObjectDetail';
+  | 'openObjectDetail'
+  // Cross-references
+  | 'referencesLoaded';
 
 export type WebviewMessageCommand =
   | 'initialize'
@@ -320,6 +340,9 @@ export type WebviewMessageCommand =
   | 'getSchema'
   | 'getObjectDetail'
   | 'refresh'
+  // Cross-references
+  | 'getReferences'
+  | 'openReference'
   // Multi-tenancy
   | 'getTenants'
   | 'setTenant'
@@ -367,7 +390,8 @@ export interface ExtensionMessage {
     phase: 'fetching' | 'formatting' | 'complete';
   };
   // Integration
-  uuid?: string; // For openObjectDetail deep-link
+  uuid?: string; // For openObjectDetail deep-link and referencesLoaded
+  references?: ObjectReferences;
   // Phase 6: Import and row actions
   importResult?: ImportResult;
   readOnly?: boolean; // Connection read-only state (schemaLoaded/init)

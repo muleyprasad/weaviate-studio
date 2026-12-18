@@ -65,6 +65,42 @@ function item(
   );
 }
 
+// ─── references ───────────────────────────────────────────────────────────────
+
+describe('getChildren — references', () => {
+  const schema = (references: unknown[]) => ({
+    properties: [],
+    references,
+    vectorizers: {},
+    multiTenancy: { enabled: false },
+  });
+
+  it('lists references with their target collections', async () => {
+    const provider = makeProvider();
+    (provider as any).collections['c1'] = [
+      {
+        label: 'Viewer',
+        collectionName: 'Viewer',
+        schema: schema([{ name: 'watched', targetCollections: ['Video', 'Book'] }]),
+      },
+    ];
+    const nodes = await provider.getChildren(item('collection', 'c1', 'Viewer'));
+    expect(nodes.map((n) => n.label)).toContain('Cross-references (1)');
+
+    const children = await provider.getChildren(item('references', 'c1', 'Viewer'));
+    expect(children.map((n) => n.label)).toEqual(['watched → Video | Book']);
+  });
+
+  it('hides the node when there are no references', async () => {
+    const provider = makeProvider();
+    (provider as any).collections['c1'] = [
+      { label: 'Viewer', collectionName: 'Viewer', schema: schema([]) },
+    ];
+    const nodes = await provider.getChildren(item('collection', 'c1', 'Viewer'));
+    expect(nodes.some((n) => n.itemType === 'references')).toBe(false);
+  });
+});
+
 // ─── vectorConfig ─────────────────────────────────────────────────────────────
 
 describe("getChildren — 'vectorConfig'", () => {
