@@ -49,6 +49,7 @@ module.exports = {
     'rbac-group': './src/webview/RbacGroup.tsx',
     connection: './src/webview/ConnectionForm.tsx',
     'edit-multi-tenancy': './src/webview/EditMultiTenancy.tsx',
+    'edit-object-ttl': './src/webview/EditObjectTtl.tsx',
     'manage-tenants': './src/webview/ManageTenants.tsx',
   },
   output: {
@@ -203,6 +204,14 @@ module.exports = {
       template: './src/webview/editMultiTenancy.html',
       filename: 'editMultiTenancy.html',
       chunks: ['edit-multi-tenancy'],
+      inject: 'body',
+      scriptLoading: 'defer',
+      minify: isProduction,
+    }),
+    new HtmlWebpackPlugin({
+      template: './src/webview/editObjectTtl.html',
+      filename: 'editObjectTtl.html',
+      chunks: ['edit-object-ttl'],
       inject: 'body',
       scriptLoading: 'defer',
       minify: isProduction,

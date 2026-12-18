@@ -9,6 +9,7 @@ import type {
   WeaviateObject,
   PropertyConfig,
   JoinStrategy,
+  BoostKind,
 } from '../../../types';
 import {
   useVectorSearchState,
@@ -31,6 +32,7 @@ import {
   supportsMultiTargetHybrid,
   supportsQueryProfiling,
   supportsMMR,
+  supportsBoost,
 } from '../../utils/versionCheck';
 import { validateMultiTargetConfig } from '../../utils/multiTargetBuilder';
 
@@ -199,6 +201,14 @@ export function VectorSearchPanel({
       return false;
     }
     return supportsMMR(serverVersion);
+  }, [dataState.serverVersion]);
+
+  const boostSupported = useMemo(() => {
+    const serverVersion = dataState.serverVersion;
+    if (!serverVersion) {
+      return false;
+    }
+    return supportsBoost(serverVersion);
   }, [dataState.serverVersion]);
 
   // Handle keyboard escape to close panel (only add listener when open)
@@ -754,7 +764,7 @@ export function VectorSearchPanel({
                 </button>
               )}
 
-              {/* MMR diversity selection (near-* modes; hybrid pending client 3.15 — see #88) */}
+              {/* MMR on hybrid needs a newer weaviate-client: 3.14's hybrid serializer drops `selection` (#88) */}
               {searchMode !== 'hybrid' && (
                 <label
                   className={`search-toggle ${!mmrSupported ? 'is-unavailable' : ''}`}
@@ -776,6 +786,26 @@ export function VectorSearchPanel({
                   {!mmrSupported && <span className="toggle-hint">1.39+</span>}
                 </label>
               )}
+
+              <label
+                className={`search-toggle ${!boostSupported ? 'is-unavailable' : ''}`}
+                htmlFor="boost-toggle"
+                title={
+                  boostSupported
+                    ? 'Rescore results toward a property, a time, or a filter match without dropping the rest.'
+                    : 'Boost requires Weaviate 1.39 or newer.'
+                }
+              >
+                <input
+                  type="checkbox"
+                  id="boost-toggle"
+                  checked={searchParams.boostEnabled}
+                  onChange={(e) => actions.setSearchParams({ boostEnabled: e.target.checked })}
+                  disabled={isSearching || !boostSupported}
+                />
+                <span>Boost</span>
+                {!boostSupported && <span className="toggle-hint">1.39+</span>}
+              </label>
 
               {searchParams.mmrEnabled && mmrSupported && searchMode !== 'hybrid' && (
                 <span className="mmr-balance">
@@ -806,6 +836,221 @@ export function VectorSearchPanel({
                 </button>
               )}
             </div>
+
+            {searchParams.boostEnabled && boostSupported && (
+              <div className="boost-fields">
+                <label>
+                  Condition
+                  <select
+                    value={searchParams.boostCondition.kind}
+                    disabled={isSearching}
+                    onChange={(e) =>
+                      actions.setSearchParams({
+                        boostCondition: {
+                          ...searchParams.boostCondition,
+                          kind: e.target.value as BoostKind,
+                        },
+                      })
+                    }
+                  >
+                    <option value="filter">Prefer a match</option>
+                    <option value="propertyValue">Rank by a number</option>
+                    <option value="timeDecay">Prefer recent</option>
+                    <option value="numericDecay">Prefer a target number</option>
+                  </select>
+                </label>
+                <label>
+                  Property
+                  <input
+                    type="text"
+                    value={searchParams.boostCondition.property}
+                    disabled={isSearching}
+                    placeholder="status"
+                    onChange={(e) =>
+                      actions.setSearchParams({
+                        boostCondition: {
+                          ...searchParams.boostCondition,
+                          property: e.target.value,
+                        },
+                      })
+                    }
+                  />
+                </label>
+                {searchParams.boostCondition.kind === 'filter' && (
+                  <label>
+                    Value
+                    <input
+                      type="text"
+                      value={searchParams.boostCondition.value || ''}
+                      disabled={isSearching}
+                      placeholder="in_stock"
+                      onChange={(e) =>
+                        actions.setSearchParams({
+                          boostCondition: {
+                            ...searchParams.boostCondition,
+                            value: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                  </label>
+                )}
+                {searchParams.boostCondition.kind === 'propertyValue' && (
+                  <label>
+                    Modifier
+                    <select
+                      value={searchParams.boostCondition.modifier || 'log1p'}
+                      disabled={isSearching}
+                      onChange={(e) =>
+                        actions.setSearchParams({
+                          boostCondition: {
+                            ...searchParams.boostCondition,
+                            modifier: e.target.value as 'log1p' | 'sqrt',
+                          },
+                        })
+                      }
+                    >
+                      <option value="log1p">log1p</option>
+                      <option value="sqrt">sqrt</option>
+                    </select>
+                  </label>
+                )}
+                {(searchParams.boostCondition.kind === 'timeDecay' ||
+                  searchParams.boostCondition.kind === 'numericDecay') && (
+                  <>
+                    <label>
+                      {searchParams.boostCondition.kind === 'timeDecay' ? 'Scale' : 'Origin'}
+                      <input
+                        type="text"
+                        value={
+                          searchParams.boostCondition.kind === 'timeDecay'
+                            ? searchParams.boostCondition.scale || ''
+                            : searchParams.boostCondition.origin || ''
+                        }
+                        disabled={isSearching}
+                        placeholder={
+                          searchParams.boostCondition.kind === 'timeDecay' ? '30d' : '50'
+                        }
+                        onChange={(e) =>
+                          actions.setSearchParams({
+                            boostCondition: {
+                              ...searchParams.boostCondition,
+                              ...(searchParams.boostCondition.kind === 'timeDecay'
+                                ? { scale: e.target.value }
+                                : { origin: e.target.value }),
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                    {searchParams.boostCondition.kind === 'numericDecay' && (
+                      <label>
+                        Scale
+                        <input
+                          type="text"
+                          value={searchParams.boostCondition.scale || ''}
+                          disabled={isSearching}
+                          placeholder="10"
+                          onChange={(e) =>
+                            actions.setSearchParams({
+                              boostCondition: {
+                                ...searchParams.boostCondition,
+                                scale: e.target.value,
+                              },
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                    {searchParams.boostCondition.kind === 'timeDecay' && (
+                      <label>
+                        Origin
+                        <input
+                          type="text"
+                          value={searchParams.boostCondition.origin || ''}
+                          disabled={isSearching}
+                          placeholder="now"
+                          onChange={(e) =>
+                            actions.setSearchParams({
+                              boostCondition: {
+                                ...searchParams.boostCondition,
+                                origin: e.target.value,
+                              },
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                    <label>
+                      Decay
+                      <input
+                        type="text"
+                        value={searchParams.boostCondition.decay || ''}
+                        disabled={isSearching}
+                        placeholder="0.5"
+                        aria-label="Boost decay"
+                        onChange={(e) =>
+                          actions.setSearchParams({
+                            boostCondition: {
+                              ...searchParams.boostCondition,
+                              decay: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Curve
+                      <select
+                        value={searchParams.boostCondition.curve || 'exponential'}
+                        disabled={isSearching}
+                        onChange={(e) =>
+                          actions.setSearchParams({
+                            boostCondition: {
+                              ...searchParams.boostCondition,
+                              curve: e.target.value as 'exponential' | 'gaussian' | 'linear',
+                            },
+                          })
+                        }
+                      >
+                        <option value="exponential">exponential</option>
+                        <option value="gaussian">gaussian</option>
+                        <option value="linear">linear</option>
+                      </select>
+                    </label>
+                  </>
+                )}
+                <label>
+                  Blend
+                  <input
+                    type="number"
+                    min="0"
+                    max="1"
+                    step="0.1"
+                    value={searchParams.boostWeight}
+                    disabled={isSearching}
+                    aria-label="Boost blend weight"
+                    onChange={(e) =>
+                      actions.setSearchParams({ boostWeight: Number(e.target.value) })
+                    }
+                  />
+                </label>
+                <label>
+                  Depth
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={searchParams.boostDepth}
+                    disabled={isSearching}
+                    aria-label="Boost candidate depth"
+                    onChange={(e) =>
+                      actions.setSearchParams({ boostDepth: Number(e.target.value) })
+                    }
+                  />
+                </label>
+              </div>
+            )}
 
             {isCodeOpen && (
               <div id="search-code-snippet" className="search-advanced">

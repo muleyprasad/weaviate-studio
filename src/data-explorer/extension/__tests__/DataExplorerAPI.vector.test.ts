@@ -567,6 +567,40 @@ describe('DataExplorerAPI - Vector Search', () => {
       expect(result.objects).toHaveLength(2);
     });
 
+    test('forwards a filter boost on hybrid search', async () => {
+      const vectorSearch: VectorSearchParams = {
+        type: 'hybrid',
+        text: 'refund',
+        boost: {
+          weight: 0.4,
+          depth: 50,
+          condition: { kind: 'filter', property: 'status', value: 'open' },
+        },
+      };
+
+      await api.fetchObjects({
+        collectionName: 'Article',
+        limit: 10,
+        offset: 0,
+        vectorSearch,
+      });
+
+      expect(mockCollection.query.hybrid).toHaveBeenCalledWith(
+        'refund',
+        expect.objectContaining({
+          boost: expect.objectContaining({
+            weight: 0.4,
+            depth: 50,
+            conditions: [
+              expect.objectContaining({
+                func: expect.objectContaining({ type: 'filter', _filter: { equal: true } }),
+              }),
+            ],
+          }),
+        })
+      );
+    });
+
     test('hybrid search with custom alpha (pure BM25)', async () => {
       const vectorSearch: VectorSearchParams = {
         type: 'hybrid',

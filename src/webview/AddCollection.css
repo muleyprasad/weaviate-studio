@@ -74,3 +74,41 @@
 .action-button-secondary:hover {
   background-color: var(--vscode-button-secondaryHoverBackground);
 }
+
+.index-choices {
+  padding: 16px 24px 0;
+}
+
+.index-choices h2 {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+
+.index-choices p {
+  margin: 0 0 12px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.index-choices-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.index-choices label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.index-choices input,
+.index-choices select {
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  padding: 4px 8px;
+  font-size: 13px;
+}

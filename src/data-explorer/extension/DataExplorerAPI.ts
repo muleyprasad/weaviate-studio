@@ -30,6 +30,7 @@
 
 import type { WeaviateClient, Collection, Vectors } from 'weaviate-client';
 import { Filters } from 'weaviate-client';
+import { toClientBoost } from './boost';
 import type {
   WeaviateObject,
   ObjectReferences,
@@ -524,6 +525,11 @@ export class DataExplorerAPI {
     // The webview version-gates the UI; we simply pass the option through.
     if (vectorSearch.diversity) {
       vectorOptions.diversity = vectorSearch.diversity;
+    }
+
+    // Boost rescoring (Weaviate ≥ 1.39). A filter condition becomes a client filter.
+    if (vectorSearch.boost) {
+      vectorOptions.boost = toClientBoost(collection, vectorSearch.boost);
     }
 
     // Add target vector for named vectors or multi-target configuration

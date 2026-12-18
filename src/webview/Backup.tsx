@@ -20,6 +20,7 @@ interface BackupData {
   cpuPercentage?: number;
   compressionLevel?: string;
   path?: string;
+  incrementalBaseBackupId?: string;
 }
 
 interface BackupStatus {
@@ -70,6 +71,7 @@ function NewBackupWebview() {
   const [showAll, setShowAll] = useState<boolean>(false);
   const [showAdvancedConfig, setShowAdvancedConfig] = useState<boolean>(false);
   const [cpuPercentage, setCpuPercentage] = useState<string>('');
+  const [incrementalBaseBackupId, setIncrementalBaseBackupId] = useState<string>('');
   const [compressionLevel, setCompressionLevel] = useState<string>(
     BACKUP_CONFIG.COMPRESSION_LEVELS[0]
   );
@@ -297,6 +299,9 @@ function NewBackupWebview() {
     }
     if (path && path.trim() && selectedBackend === 'filesystem') {
       backupData.path = path.trim();
+    }
+    if (incrementalBaseBackupId.trim()) {
+      backupData.incrementalBaseBackupId = incrementalBaseBackupId.trim();
     }
 
     if (vscode) {
@@ -533,6 +538,21 @@ function NewBackupWebview() {
                         <option value="BestSpeed">Best Speed</option>
                         <option value="BestCompression">Best Compression</option>
                       </select>
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="incrementalBase" className="form-label-small">
+                        Base backup ID (incremental, 1.37+):
+                      </label>
+                      <input
+                        id="incrementalBase"
+                        type="text"
+                        className="form-input-small"
+                        value={incrementalBaseBackupId}
+                        onChange={(e) => setIncrementalBaseBackupId(e.target.value)}
+                        placeholder="previous-backup-id"
+                        disabled={isCreating}
+                      />
                     </div>
 
                     {selectedBackend === 'filesystem' && (

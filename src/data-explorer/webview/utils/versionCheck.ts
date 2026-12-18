@@ -9,6 +9,7 @@ export const MULTI_TARGET_HYBRID_MIN = '1.27.0';
 export const MUVERA_MIN = '1.31.0';
 export const QUERY_PROFILING_MIN = '1.36.9';
 export const MMR_MIN = '1.39.0';
+export const BOOST_MIN = '1.39.0';
 
 /**
  * Parse a semantic version string into [major, minor, patch]
@@ -104,9 +105,18 @@ export function supportsQueryProfiling(serverVersion: string): boolean {
 }
 
 /**
- * Check if MMR diversity selection is supported
- * GA in Weaviate v1.39.0 (near-text / near-vector / near-object queries)
+ * Check if MMR diversity selection is supported.
+ * GA in Weaviate v1.39.0. The UI offers it for near-* queries only:
+ * weaviate-client 3.14 does not serialize `diversity` on hybrid (#88).
  */
 export function supportsMMR(serverVersion: string): boolean {
+  return isVersionAtLeast(serverVersion, 1, 39, 0);
+}
+
+/**
+ * Check if the Boost rescorer is supported.
+ * Preview in v1.38, GA in v1.39. weaviate-client 3.14 sends `boost` on every search.
+ */
+export function supportsBoost(serverVersion: string): boolean {
   return isVersionAtLeast(serverVersion, 1, 39, 0);
 }

@@ -821,6 +821,10 @@ describe('VectorSearchContext', () => {
         mmrEnabled: false,
         mmrBalance: 0.5,
         mmrLimit: undefined,
+        boostEnabled: false,
+        boostWeight: 0.5,
+        boostDepth: 100,
+        boostCondition: { kind: 'filter', property: '', value: '', weight: 1 },
         targetVector: undefined,
       });
     });

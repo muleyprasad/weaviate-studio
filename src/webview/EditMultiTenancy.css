@@ -113,3 +113,19 @@ body {
   font-size: 13px;
   margin-top: 12px;
 }
+
+.mt-option select,
+.mt-option input[type='text'],
+.mt-option input[type='number'],
+.mt-option input[type='datetime-local'] {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  padding: 4px 8px;
+  font-family: var(--vscode-font-family);
+  font-size: 13px;
+}
