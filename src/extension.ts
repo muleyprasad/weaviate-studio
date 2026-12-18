@@ -23,6 +23,8 @@ import { RagChatPanel } from './rag-chat/extension/RagChatPanel';
 import type { FilterCondition, FilterMatchMode } from './data-explorer/types';
 import { AliasPanel } from './views/AliasPanel';
 import { EditMultiTenancyPanel } from './views/EditMultiTenancyPanel';
+import { EditObjectTtlPanel } from './views/EditObjectTtlPanel';
+import { backupCreateBody, buildObjectTtlUpdate, userExpirationBody } from './utils/serverFeatures';
 import { ManageTenantsPanel, TenantEntry } from './views/ManageTenantsPanel';
 import { isVersionAtLeast } from './data-explorer/webview/utils/versionCheck';
 import { RbacRolePanel } from './views/RbacRolePanel';
@@ -604,7 +606,25 @@ export function activate(context: vscode.ExtensionContext) {
           availableRoles,
           [],
           async (userData: any) => {
-            const newApiKey = await client.users.db.create(userData.userId);
+            const expiration = userExpirationBody({
+              expiresAt: userData.expiresAt,
+              neverExpires: userData.neverExpires,
+            });
+            let newApiKey: string;
+            if (expiration && 'expiresAt' in expiration) {
+              const created = await weaviateTreeDataProvider.weaviateRequest(
+                item.connectionId,
+                'POST',
+                `/v1/users/db/${encodeURIComponent(userData.userId)}`,
+                { expiresAt: expiration.expiresAt }
+              );
+              newApiKey = created?.apikey;
+              if (!newApiKey) {
+                throw new Error('The server did not return an API key');
+              }
+            } else {
+              newApiKey = await client.users.db.create(userData.userId);
+            }
             if (userData.rolesToAssign && userData.rolesToAssign.length > 0) {
               await client.users.db.assignRoles(userData.rolesToAssign, userData.userId);
             }
@@ -654,6 +674,19 @@ export function activate(context: vscode.ExtensionContext) {
           client.users.db.getAssignedRoles(userId),
           client.roles.listAll(),
         ]);
+        const userForForm: Record<string, unknown> = { ...(existingUser || {}) };
+        try {
+          const rawUser = await weaviateTreeDataProvider.weaviateRequest(
+            item.connectionId,
+            'GET',
+            `/v1/users/db/${encodeURIComponent(userId)}`
+          );
+          if (typeof rawUser?.expiresAt === 'string') {
+            userForForm.expiresAt = rawUser.expiresAt;
+          }
+        } catch {
+          // Servers before 1.41, and servers without an Enterprise license, omit this field.
+        }
         const assignedRoles = Object.keys(assignedRolesMap);
         const availableRoles = Object.keys(allRolesMap)
           .filter((r) => r !== 'root' && r !== 'read-only')
@@ -662,10 +695,22 @@ export function activate(context: vscode.ExtensionContext) {
           context.extensionUri,
           item.connectionId,
           'edit',
-          existingUser,
+          userForForm,
           availableRoles,
           assignedRoles,
           async (userData: any) => {
+            const expiration = userExpirationBody({
+              expiresAt: userData.expiresAt,
+              neverExpires: userData.neverExpires,
+            });
+            if (expiration) {
+              await weaviateTreeDataProvider.weaviateRequest(
+                item.connectionId,
+                'PUT',
+                `/v1/users/db/${encodeURIComponent(userId)}/expiration`,
+                expiration
+              );
+            }
             if (userData.rolesToAssign && userData.rolesToAssign.length > 0) {
               await client.users.db.assignRoles(userData.rolesToAssign, userId);
             }
@@ -2164,6 +2209,97 @@ export function activate(context: vscode.ExtensionContext) {
       }
     }),
 
+    vscode.commands.registerCommand('weaviate.editObjectTtl', async (item) => {
+      const connectionId = item?.connectionId;
+      const collectionName = item?.collectionName;
+      if (!connectionId || !collectionName) {
+        vscode.window.showErrorMessage('Missing collection information');
+        return;
+      }
+      try {
+        const connectionManager = weaviateTreeDataProvider.getConnectionManager();
+        const client = await connectionManager.getClient(connectionId);
+        if (!client) {
+          vscode.window.showErrorMessage('Failed to get Weaviate client');
+          return;
+        }
+        const conn = connectionManager.getConnection(connectionId);
+        const config = await client.collections.get(collectionName).config.get();
+        const ttl = (config as { objectTTL?: Record<string, unknown> }).objectTTL || {};
+        const deleteOn = typeof ttl.deleteOn === 'string' ? ttl.deleteOn : '';
+        const basis =
+          deleteOn === '_lastUpdateTimeUnix'
+            ? 'update'
+            : deleteOn && deleteOn !== '_creationTimeUnix'
+              ? 'property'
+              : 'creation';
+        EditObjectTtlPanel.createOrShow(
+          context.extensionUri,
+          connectionId,
+          collectionName,
+          {
+            enabled: ttl.enabled === true,
+            basis,
+            defaultTTLSeconds:
+              typeof ttl.defaultTTLSeconds === 'number' ? ttl.defaultTTLSeconds : 86400,
+            propertyName: basis === 'property' ? deleteOn : '',
+            filterExpiredObjects: ttl.filterExpiredObjects === true,
+            readOnly: conn?.readOnly === true,
+          },
+          async (data) => {
+            if (conn?.readOnly === true) {
+              throw new Error('This connection is read-only.');
+            }
+            await client.collections.get(collectionName).config.update({
+              objectTTL: buildObjectTtlUpdate(data),
+            });
+            vscode.window.showInformationMessage(`Updated object TTL for "${collectionName}".`);
+            await weaviateTreeDataProvider.refreshCollections(connectionId);
+          }
+        );
+      } catch (error: unknown) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        vscode.window.showErrorMessage(`Failed to open object TTL editor: ${errorMessage}`);
+      }
+    }),
+
+    vscode.commands.registerCommand('weaviate.dropVectorIndex', async (item) => {
+      const connectionId = item?.connectionId;
+      const collectionName = item?.collectionName;
+      const vectorName = item?.itemId as string | undefined;
+      if (!connectionId || !collectionName || !vectorName) {
+        vscode.window.showErrorMessage('Missing vector information');
+        return;
+      }
+      const conn = weaviateTreeDataProvider.getConnectionManager().getConnection(connectionId);
+      if (conn?.readOnly === true) {
+        vscode.window.showErrorMessage(`Connection "${conn.name}" is in read-only mode`);
+        return;
+      }
+      const confirm = await vscode.window.showWarningMessage(
+        `Drop the "${vectorName}" vector index on "${collectionName}"? The embeddings for that vector are deleted. Objects stay. Cleanup runs in the background.`,
+        { modal: true },
+        'Drop index'
+      );
+      if (confirm !== 'Drop index') {
+        return;
+      }
+      try {
+        await weaviateTreeDataProvider.weaviateRequest(
+          connectionId,
+          'DELETE',
+          `/v1/schema/${encodeURIComponent(collectionName)}/vectors/${encodeURIComponent(vectorName)}/index`
+        );
+        vscode.window.showInformationMessage(
+          `Dropped the "${vectorName}" vector index on "${collectionName}".`
+        );
+        await weaviateTreeDataProvider.refreshCollections(connectionId);
+      } catch (error: unknown) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        vscode.window.showErrorMessage(`Failed to drop vector index: ${errorMessage}`);
+      }
+    }),
+
     // Toggle a single auto-tenant flag (autoTenantCreation / autoTenantActivation)
     // directly from its tree row.
     vscode.commands.registerCommand('weaviate.toggleAutoTenantFlag', async (item) => {
@@ -2403,7 +2539,24 @@ export function activate(context: vscode.ExtensionContext) {
 
             const backupStartTime = Date.now();
             try {
-              await client.backup.create(backupConfig);
+              if (backupData.incrementalBaseBackupId?.trim()) {
+                const body = backupCreateBody({
+                  backupId: backupData.backupId,
+                  includeCollections: backupData.includeCollections,
+                  excludeCollections: backupData.excludeCollections,
+                  cpuPercentage: backupData.cpuPercentage,
+                  compressionLevel: backupData.compressionLevel,
+                  incrementalBaseBackupId: backupData.incrementalBaseBackupId,
+                });
+                await weaviateTreeDataProvider.weaviateRequest(
+                  item.connectionId,
+                  'POST',
+                  `/v1/backups/${encodeURIComponent(backupData.backend)}`,
+                  body
+                );
+              } else {
+                await client.backup.create(backupConfig);
+              }
               getTelemetryService().trackUsage(TELEMETRY_EVENTS.BACKUP_COMPLETED, {
                 result: 'success',
                 operation: 'create',
@@ -2645,6 +2798,23 @@ export function activate(context: vscode.ExtensionContext) {
                         });
 
                         await weaviateTreeDataProvider.refreshCollections(item.connectionId, true);
+                      } catch (error) {
+                        postMsg({
+                          command: 'error',
+                          message: error instanceof Error ? error.message : String(error),
+                        });
+                      }
+                    } else if (msg.command === 'cancelRestore') {
+                      try {
+                        const cancelStatus = await client.backup.cancel({
+                          backupId: msg.backupId,
+                          backend: msg.backend,
+                          operation: 'restore',
+                        });
+                        postMsg({
+                          command: 'restoreStatus',
+                          status: cancelStatus,
+                        });
                       } catch (error) {
                         postMsg({
                           command: 'error',
@@ -3026,7 +3196,24 @@ export function activate(context: vscode.ExtensionContext) {
           },
           async (message, postMessage) => {
             // Handle additional messages
-            if (message.command === 'fetchRestoreStatus') {
+            if (message.command === 'cancelRestore') {
+              try {
+                const cancelStatus = await client.backup.cancel({
+                  backupId: message.backupId,
+                  backend: message.backend,
+                  operation: 'restore',
+                });
+                postMessage({
+                  command: 'restoreStatus',
+                  status: cancelStatus,
+                });
+              } catch (error) {
+                postMessage({
+                  command: 'error',
+                  message: error instanceof Error ? error.message : String(error),
+                });
+              }
+            } else if (message.command === 'fetchRestoreStatus') {
               try {
                 const { backupId, backend } = message;
 

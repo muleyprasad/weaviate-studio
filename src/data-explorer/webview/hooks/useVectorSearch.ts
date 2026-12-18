@@ -12,6 +12,7 @@ import {
 } from '../context';
 import { getVSCodeAPI } from '../utils/vscodeApi';
 import { mmrCandidateLimit } from '../utils/mmr';
+import { boostRequestFromSearch } from '../utils/boost';
 import type {
   WebviewMessage,
   WeaviateObject,
@@ -19,6 +20,7 @@ import type {
   WeaviateExplainScoreRaw,
   QueryProfile,
   MmrDiversityOptions,
+  BoostRequest,
 } from '../../types';
 
 const isDevelopment = process.env.NODE_ENV === 'development';
@@ -240,8 +242,9 @@ export function useVectorSearch() {
       limit?: number;
       distanceMetric?: string;
       targetVector?: typeof resolvedTargetVector;
-      // MMR diversity selection (Weaviate ≥ 1.39, near-* queries)
+      // MMR diversity selection (Weaviate ≥ 1.39, including hybrid)
       diversity?: MmrDiversityOptions;
+      boost?: BoostRequest;
       // Hybrid-specific params
       alpha?: number;
       fusionType?: string;
@@ -328,10 +331,10 @@ export function useVectorSearch() {
       return;
     }
 
-    // MMR diversity selection (GA in Weaviate 1.39). Applied to near-* modes only:
-    // the current client (3.14) types `diversity` on near-search options; hybrid MMR
-    // support arrives with weaviate-client 3.15 and is tracked in issue #88.
-    if (searchParams.mmrEnabled && vectorSearchPayload.type !== 'hybrid') {
+    // MMR diversity selection (GA in Weaviate 1.39), including hybrid.
+    // Client 3.14 types `diversity` only on near-search, but its serializer
+    // still writes `selection` for hybrid when the field is present.
+    if (searchParams.mmrEnabled) {
       // The server rejects a diversity block with no candidate limit and requires
       // 1 <= limit <= the query limit, so fall back to the result count and clamp.
       vectorSearchPayload.diversity = {
@@ -339,6 +342,20 @@ export function useVectorSearch() {
         balance: searchParams.mmrBalance,
         limit: mmrCandidateLimit(searchParams),
       };
+    }
+
+    if (searchParams.boostEnabled) {
+      try {
+        vectorSearchPayload.boost = boostRequestFromSearch({
+          enabled: true,
+          weight: searchParams.boostWeight,
+          depth: searchParams.boostDepth,
+          condition: searchParams.boostCondition,
+        });
+      } catch (error) {
+        searchActions.setSearchError(error instanceof Error ? error.message : String(error));
+        return;
+      }
     }
 
     // Generate unique request ID with vs- prefix for vector search

@@ -12,6 +12,7 @@ import {
   ExtensionToWebviewMessage,
   SchemaLoadAction,
 } from './vscodeApi';
+import { applyVectorIndexChoices, type VectorIndexChoices } from '../utils/serverFeatures';
 
 // Get VS Code API reference for messaging (shared across all components)
 const vscode = getVscodeApi();
@@ -28,6 +29,12 @@ function AddCollectionWebview() {
   const [error, setError] = useState<string>('');
   const [weaviateVersion, setWeaviateVersion] = useState<string | null>(null);
   const [readOnly, setReadOnly] = useState<boolean>(false);
+  const [indexChoices, setIndexChoices] = useState<VectorIndexChoices>({
+    indexType: 'default',
+    filterStrategy: '',
+    rqBits: '',
+    rescoreFactor: '',
+  });
 
   useEffect(() => {
     // Request initial data from extension
@@ -100,14 +107,30 @@ function AddCollectionWebview() {
     }
   };
 
+  const schemaWithIndex = (schema: WeaviateCollectionSchema): WeaviateCollectionSchema | null => {
+    try {
+      return applyVectorIndexChoices(
+        schema as unknown as Record<string, unknown>,
+        indexChoices
+      ) as unknown as WeaviateCollectionSchema;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return null;
+    }
+  };
+
   const handleCreate = () => {
     // Use the schema from the onChange/onSubmit callback
     if (currentSchema) {
       setError('');
+      const schema = schemaWithIndex(currentSchema);
+      if (!schema) {
+        return;
+      }
       if (vscode) {
         vscode.postMessage({
           command: 'create',
-          schema: currentSchema,
+          schema,
         });
       }
     } else {
@@ -121,11 +144,14 @@ function AddCollectionWebview() {
   };
 
   const handleSchemaSubmit = (schema: WeaviateCollectionSchema) => {
-    // Handle submission directly from the component
+    const next = schemaWithIndex(schema);
+    if (!next) {
+      return;
+    }
     if (vscode) {
       vscode.postMessage({
         command: 'create',
-        schema: schema,
+        schema: next,
       });
     }
   };
@@ -262,6 +288,77 @@ function AddCollectionWebview() {
           hideCreateButton={true}
           weaviateVersion={weaviateVersion}
         />
+      </div>
+
+      <div className="index-choices">
+        <h2>Vector index</h2>
+        <p>
+          Leave this on Default to keep the package schema. HFresh is 1.38+, 4-bit RQ and PathSeer
+          are 1.40+, and rescore factor is 1.41+.
+        </p>
+        <div className="index-choices-grid">
+          <label>
+            Index type
+            <select
+              value={indexChoices.indexType}
+              onChange={(e) =>
+                setIndexChoices({
+                  ...indexChoices,
+                  indexType: e.target.value as VectorIndexChoices['indexType'],
+                })
+              }
+            >
+              <option value="default">Default</option>
+              <option value="hnsw">HNSW</option>
+              <option value="hfresh">HFresh</option>
+              <option value="flat">Flat</option>
+            </select>
+          </label>
+          <label>
+            Filter strategy
+            <select
+              value={indexChoices.filterStrategy || ''}
+              disabled={indexChoices.indexType === 'hfresh' || indexChoices.indexType === 'flat'}
+              onChange={(e) =>
+                setIndexChoices({
+                  ...indexChoices,
+                  filterStrategy: e.target.value as VectorIndexChoices['filterStrategy'],
+                })
+              }
+            >
+              <option value="">Default</option>
+              <option value="acorn">Acorn</option>
+              <option value="sweeping">Sweeping</option>
+              <option value="pathseer">PathSeer</option>
+            </select>
+          </label>
+          <label>
+            RQ bits
+            <select
+              value={indexChoices.rqBits || ''}
+              onChange={(e) =>
+                setIndexChoices({
+                  ...indexChoices,
+                  rqBits: e.target.value as VectorIndexChoices['rqBits'],
+                })
+              }
+            >
+              <option value="">None</option>
+              <option value="1">1-bit</option>
+              <option value="4">4-bit</option>
+              <option value="8">8-bit</option>
+            </select>
+          </label>
+          <label>
+            Rescore factor
+            <input
+              type="text"
+              value={indexChoices.rescoreFactor || ''}
+              placeholder="optional"
+              onChange={(e) => setIndexChoices({ ...indexChoices, rescoreFactor: e.target.value })}
+            />
+          </label>
+        </div>
       </div>
 
       {readOnly && (

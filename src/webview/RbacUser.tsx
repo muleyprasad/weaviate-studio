@@ -10,10 +10,25 @@ try {
   console.error('Failed to acquire VS Code API', error);
 }
 
+function toLocalDateTime(iso?: string): string {
+  if (!iso) {
+    return '';
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function RbacUserWebview() {
   const [mode, setMode] = useState<'add' | 'edit'>('add');
   const [userId, setUserId] = useState('');
   const [isEnvUser, setIsEnvUser] = useState(false);
+  const [expiresAt, setExpiresAt] = useState('');
+  const [initialExpiresAt, setInitialExpiresAt] = useState('');
+  const [neverExpires, setNeverExpires] = useState(false);
   const [availableRoles, setAvailableRoles] = useState<string[]>([]);
   const [selectedRoles, setSelectedRoles] = useState<Set<string>>(new Set());
   const [originalRoles, setOriginalRoles] = useState<Set<string>>(new Set());
@@ -38,6 +53,10 @@ function RbacUserWebview() {
             setUserId(msg.existingUser.id || '');
             const envUser = msg.existingUser.userType === 'db_env_user';
             setIsEnvUser(envUser);
+            const loadedExpiry = toLocalDateTime(msg.existingUser.expiresAt);
+            setExpiresAt(loadedExpiry);
+            setInitialExpiresAt(loadedExpiry);
+            setNeverExpires(false);
             const assigned = new Set<string>(msg.assignedRoles || []);
             setSelectedRoles(assigned);
             setOriginalRoles(new Set(assigned));
@@ -113,6 +132,10 @@ function RbacUserWebview() {
         rolesToAssign,
         rolesToRevoke,
         mode,
+        ...(neverExpires ? { neverExpires: true } : {}),
+        ...(!neverExpires && expiresAt.trim() && expiresAt.trim() !== initialExpiresAt
+          ? { expiresAt: expiresAt.trim() }
+          : {}),
       },
     });
   };
@@ -168,6 +191,37 @@ function RbacUserWebview() {
           <div className="api-key-notice">
             A new API key will be generated for this user. It will be shown once after creation —
             make sure to copy it immediately.
+          </div>
+        )}
+
+        {!isEnvUser && (
+          <div className="form-group">
+            <label htmlFor="expiresAt">API key expiration</label>
+            <input
+              type="datetime-local"
+              id="expiresAt"
+              value={neverExpires ? '' : expiresAt}
+              onChange={(e) => {
+                setExpiresAt(e.target.value);
+                setNeverExpires(false);
+              }}
+              disabled={isSubmitting || neverExpires}
+            />
+            <div className="api-key-notice">
+              Enterprise Edition, Weaviate 1.41+. Leave this empty to keep the current expiration.
+              Servers without a license return 403.
+            </div>
+            {mode === 'edit' && (
+              <label className="role-checkbox">
+                <input
+                  type="checkbox"
+                  checked={neverExpires}
+                  onChange={(e) => setNeverExpires(e.target.checked)}
+                  disabled={isSubmitting}
+                />
+                Never expires
+              </label>
+            )}
           </div>
         )}
 

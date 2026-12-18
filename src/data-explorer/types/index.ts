@@ -237,6 +237,29 @@ export interface NamedVectorInfo {
   properties?: string[];
 }
 
+export type BoostKind = 'filter' | 'propertyValue' | 'timeDecay' | 'numericDecay';
+export type BoostCurve = 'exponential' | 'gaussian' | 'linear';
+export type BoostModifier = 'log1p' | 'sqrt';
+
+export interface BoostConditionInput {
+  kind: BoostKind;
+  property: string;
+  value?: string;
+  modifier?: BoostModifier;
+  scale?: string;
+  origin?: string;
+  curve?: BoostCurve;
+  decay?: number;
+  weight?: number;
+}
+
+/** Serializable boost. The extension host turns a filter into a client Filter. */
+export interface BoostRequest {
+  weight?: number;
+  depth?: number;
+  condition: BoostConditionInput;
+}
+
 // MMR diversity selection (Weaviate ≥ 1.39)
 // Mirrors `DiversityConfig` in weaviate-client: { type: 'mmr', limit?, balance? }
 export interface MmrDiversityOptions {
@@ -258,8 +281,10 @@ export interface VectorSearchParams {
   distance?: number;
   distanceMetric?: string;
   targetVector?: string | MultiTargetPayload;
-  // MMR diversity selection (Weaviate ≥ 1.39, near-* queries)
+  // MMR diversity selection (Weaviate ≥ 1.39, near-* and hybrid)
   diversity?: MmrDiversityOptions;
+  // Boost rescoring (Weaviate ≥ 1.39)
+  boost?: BoostRequest;
   // Hybrid search parameters
   alpha?: number; // 0 = pure BM25, 1 = pure vector
   fusionType?: 'rankedFusion' | 'relativeScoreFusion';

@@ -19,6 +19,7 @@ import { CollectionConfig, Node, ShardingConfig, VectorConfig } from 'weaviate-c
 import * as https from 'https';
 import * as http from 'http';
 import { WEAVIATE_INTEGRATION_HEADER } from '../constants';
+import { describeVectorIndex } from '../utils/serverFeatures';
 import { getTelemetryService, TELEMETRY_EVENTS } from '../telemetry';
 import {
   findMultiTenantCandidates,
@@ -1594,7 +1595,8 @@ export class WeaviateTreeDataProvider implements vscode.TreeDataProvider<Weaviat
           element.connectionId,
           element.label,
           'objectTtlConfig',
-          new vscode.ThemeIcon('clock')
+          new vscode.ThemeIcon('clock'),
+          'weaviateObjectTtl'
         ),
         new WeaviateTreeItem(
           'Sharding',
@@ -1838,7 +1840,8 @@ export class WeaviateTreeDataProvider implements vscode.TreeDataProvider<Weaviat
             element.collectionName,
             key,
             new vscode.ThemeIcon('list-tree'),
-            'vectorConfigDetail'
+            'vectorConfigDetail',
+            describeVectorIndex(value)
           )
         );
       }
@@ -4217,6 +4220,46 @@ export class WeaviateTreeDataProvider implements vscode.TreeDataProvider<Weaviat
     }
 
     return headers;
+  }
+
+  /**
+   * Calls the Weaviate REST API for operations the TypeScript client does not wrap:
+   * dropping a named vector, setting an API-key expiration, and incremental backups.
+   */
+  public async weaviateRequest(
+    connectionId: string,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    path: string,
+    body?: unknown
+  ): Promise<any> {
+    const baseUrl = this.getWeaviateBaseUrl(connectionId);
+    const headers = this.getWeaviateHeaders(connectionId);
+    const response = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      let message = `${response.status} ${response.statusText}`;
+      if (text) {
+        try {
+          const parsed = JSON.parse(text);
+          message = parsed?.error?.[0]?.message || parsed?.message || text;
+        } catch {
+          message = `${message} - ${text}`;
+        }
+      }
+      throw new Error(message);
+    }
+    if (!text) {
+      return undefined;
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
   }
 
   /**

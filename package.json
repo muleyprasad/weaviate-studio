@@ -217,6 +217,16 @@
         "icon": "$(edit)"
       },
       {
+        "command": "weaviate.editObjectTtl",
+        "title": "Edit Object TTL",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "weaviate.dropVectorIndex",
+        "title": "Drop Vector Index",
+        "icon": "$(trash)"
+      },
+      {
         "command": "weaviate.toggleAutoTenantFlag",
         "title": "Toggle",
         "icon": "$(arrow-swap)"
@@ -639,6 +649,21 @@
         {
           "command": "weaviate.editMultiTenancy",
           "when": "view == weaviateConnectionsView && (viewItem == weaviateMultiTenancy || viewItem == weaviateMultiTenancyWarning)",
+          "group": "1_modification@1"
+        },
+        {
+          "command": "weaviate.editObjectTtl",
+          "when": "view == weaviateConnectionsView && viewItem == weaviateObjectTtl",
+          "group": "inline@1"
+        },
+        {
+          "command": "weaviate.editObjectTtl",
+          "when": "view == weaviateConnectionsView && viewItem == weaviateObjectTtl",
+          "group": "1_modification@1"
+        },
+        {
+          "command": "weaviate.dropVectorIndex",
+          "when": "view == weaviateConnectionsView && viewItem == vectorConfigDetail",
           "group": "1_modification@1"
         },
         {

@@ -2714,6 +2714,31 @@ input[type="checkbox"]:focus-visible {
     font-size: 12px;
 }
 
+.boost-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+}
+
+.boost-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.boost-fields input,
+.boost-fields select {
+    background: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border, transparent);
+    padding: 2px 6px;
+    font-size: 12px;
+    min-width: 0;
+}
+
 /* ===== Compact toggles (Profile / Diversify) ===== */
 .search-toggles {
     display: flex;

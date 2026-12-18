@@ -691,7 +691,7 @@ describe('useVectorSearch', () => {
       expect(mockPostMessage.mock.calls[0][0].vectorSearch.diversity).toBeUndefined();
     });
 
-    test('omits diversity for hybrid searches', () => {
+    test('sends diversity for hybrid searches', () => {
       const { result: contextResult } = renderHook(
         () => ({
           search: useVectorSearch(),
@@ -712,7 +712,11 @@ describe('useVectorSearch', () => {
         contextResult.current.search.executeSearch();
       });
 
-      expect(mockPostMessage.mock.calls[0][0].vectorSearch.diversity).toBeUndefined();
+      expect(mockPostMessage.mock.calls[0][0].vectorSearch.diversity).toEqual({
+        type: 'mmr',
+        balance: 0.5,
+        limit: 25,
+      });
     });
   });
 

@@ -10,7 +10,7 @@
  */
 
 import React, { createContext, useContext, useReducer, useMemo, useCallback } from 'react';
-import type { WeaviateObject, JoinStrategy, QueryProfile } from '../../types';
+import type { WeaviateObject, JoinStrategy, QueryProfile, BoostConditionInput } from '../../types';
 import { getVSCodeAPI } from '../utils/vscodeApi';
 
 // ============================================================================
@@ -53,10 +53,15 @@ export interface VectorSearchParameters {
   fusionType: FusionType;
   searchProperties: string[]; // Which properties to search in
   enableQueryRewriting: boolean;
-  // MMR diversity selection (Weaviate ≥ 1.39, near-* modes only)
+  // MMR diversity selection (Weaviate ≥ 1.39, including hybrid)
   mmrEnabled: boolean;
   mmrBalance: number; // 0 = max diversity, 1 = max relevance
   mmrLimit?: number; // Candidate pool size (undefined = server default)
+  // Boost rescoring (Weaviate ≥ 1.39)
+  boostEnabled: boolean;
+  boostWeight: number;
+  boostDepth: number;
+  boostCondition: BoostConditionInput;
 }
 
 // ============================================================================
@@ -136,6 +141,10 @@ const initialSearchParams: VectorSearchParameters = {
   mmrEnabled: false,
   mmrBalance: 0.5,
   mmrLimit: undefined,
+  boostEnabled: false,
+  boostWeight: 0.5,
+  boostDepth: 100,
+  boostCondition: { kind: 'filter', property: '', value: '', weight: 1 },
 };
 
 const initialState: VectorSearchContextState = {

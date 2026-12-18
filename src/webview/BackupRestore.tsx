@@ -442,12 +442,28 @@ export function BackupRestoreWebview() {
               </div>
             )}
 
-            {restoreStatus.status === 'STARTED' && (
-              <div className="info-message">⏳ Backup restore is in progress...</div>
-            )}
-
-            {restoreStatus.status === 'TRANSFERRING' && (
-              <div className="info-message">📦 Transferring backup data...</div>
+            {(restoreStatus.status === 'STARTED' || restoreStatus.status === 'TRANSFERRING') && (
+              <div className="info-message">
+                {restoreStatus.status === 'STARTED'
+                  ? 'Backup restore is in progress.'
+                  : 'Transferring backup data.'}
+                <button
+                  type="button"
+                  className="refresh-button"
+                  style={{ marginLeft: 12 }}
+                  onClick={() => {
+                    if (vscode) {
+                      vscode.postMessage({
+                        command: 'cancelRestore',
+                        backupId,
+                        backend,
+                      });
+                    }
+                  }}
+                >
+                  Cancel restore
+                </button>
+              </div>
             )}
           </>
         ) : (
