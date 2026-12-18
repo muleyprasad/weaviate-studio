@@ -4,6 +4,7 @@
  */
 
 import type { CollectionConfig } from '../../types';
+import { getVectorName } from './columns';
 
 // Sortable primitive types per Weaviate specification
 const SORTABLE_DATA_TYPES = ['text', 'string', 'int', 'number', 'boolean', 'date'];
@@ -70,6 +71,9 @@ export function getSortabilityMessage(
   if (!property) {
     if (schema?.references?.some((ref) => ref.name === columnName)) {
       return 'Cross-reference columns cannot be sorted';
+    }
+    if (getVectorName(columnName) !== undefined) {
+      return 'Vector columns cannot be sorted';
     }
     return 'Column not found in schema';
   }

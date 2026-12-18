@@ -75,7 +75,7 @@ export interface WeaviateQueryOptions {
   filters?: WeaviateFilter;
 
   /** Include vector embeddings in results */
-  includeVector?: boolean;
+  includeVector?: boolean | string[];
 }
 
 /**

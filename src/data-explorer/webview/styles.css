@@ -1638,6 +1638,29 @@ body:has(.vector-search-panel.open) .detail-panel {
     background-color: var(--vscode-textCodeBlock-background, rgba(255, 255, 255, 0.1));
     border-radius: 4px;
     overflow-x: auto;
+    cursor: pointer;
+}
+
+.vector-preview:hover {
+    outline: 1px solid var(--vscode-focusBorder);
+}
+
+.copy-vector-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    padding: 3px 8px;
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--vscode-foreground);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.copy-vector-btn:hover {
+    background-color: var(--vscode-list-hoverBackground);
 }
 
 .vector-preview code {
