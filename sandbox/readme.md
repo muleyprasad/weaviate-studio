@@ -78,7 +78,13 @@ docker compose -f docker-compose.profiling.yml ps
 
 ### 3. Query profiling smoke test
 
-The profiling sandbox runs **Weaviate 1.39.13**, which supports query profiling and MMR diversity selection. Seed three small, searchable collections:
+The profiling sandbox runs **Weaviate 1.41.3**. It keeps query profiling and MMR, and it also turns on the pieces the 1.36–1.41 panels need:
+
+- `backup-filesystem`, with backups written to `/tmp/backups` inside the container, so a second backup can use the first one's id as its base
+- `OBJECTS_TTL_DELETE_SCHEDULE`, so a collection can enable object TTL. `populate.py` indexes timestamps on Book, which creation-time and update-time TTL require
+- RBAC, with `test-key-123` as the root user, and dynamic users enabled. There is no Enterprise license, so setting a user API-key expiration returns **403**
+
+Seed three small, searchable collections:
 
 ```bash
 node seed-query-profiling.cjs

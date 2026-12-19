@@ -1,6 +1,6 @@
 services:
   weaviate:
-    image: cr.weaviate.io/semitechnologies/weaviate:1.39.13
+    image: cr.weaviate.io/semitechnologies/weaviate:1.41.3
     restart: on-failure:0
     ports:
       - 8080:8080
@@ -11,11 +11,19 @@ services:
       AUTHENTICATION_APIKEY_ENABLED: 'true'
       AUTHENTICATION_APIKEY_ALLOWED_KEYS: 'test-key-123'
       AUTHENTICATION_APIKEY_USERS: 'test-key-123'
-      AUTHORIZATION_ADMINLIST_ENABLED: 'true'
-      AUTHORIZATION_ADMINLIST_USERS: 'test-key-123'
+      # RBAC with the API-key user as root, so Studio can manage roles and users.
+      # Dynamic users are on without a license: setting an API-key expiration
+      # then returns 403, which is the Enterprise check on Weaviate 1.41+.
+      AUTHORIZATION_ADMINLIST_ENABLED: 'false'
+      AUTHORIZATION_RBAC_ENABLED: 'true'
+      AUTHORIZATION_RBAC_ROOT_USERS: 'test-key-123'
+      AUTHENTICATION_DB_USERS_ENABLED: 'true'
       PERSISTENCE_DATA_PATH: '/var/lib/weaviate'
       DEFAULT_VECTORIZER_MODULE: 'text2vec-transformers'
-      ENABLE_MODULES: 'text2vec-transformers'
+      ENABLE_MODULES: 'text2vec-transformers,backup-filesystem'
+      BACKUP_FILESYSTEM_PATH: '/tmp/backups'
+      # A running schedule is required before a collection can enable object TTL.
+      OBJECTS_TTL_DELETE_SCHEDULE: '* * * * *'
       TRANSFORMERS_INFERENCE_API: 'http://text2vec-transformers:8080'
       CLUSTER_HOSTNAME: 'node1'
     depends_on:

@@ -121,7 +121,7 @@ export interface BackupCreateInput {
   incrementalBaseBackupId?: string;
 }
 
-/** REST body for POST /v1/backups/{backend}. Field names match the client's creator. */
+/** REST body for POST /v1/backups/{backend}. The base id uses the server's snake_case field. */
 export function backupCreateBody(input: BackupCreateInput): Record<string, unknown> {
   const config: Record<string, unknown> = {};
   if (input.cpuPercentage !== undefined) {
@@ -146,7 +146,7 @@ export function backupCreateBody(input: BackupCreateInput): Record<string, unkno
     if (base === input.backupId) {
       throw new Error('The base backup must be a different backup than the one being created');
     }
-    body.incrementalBaseBackupID = base;
+    body.incremental_base_backup_id = base;
   }
   return body;
 }
