@@ -27,6 +27,7 @@ The extension automatically detects available backup modules configured on your 
    - **Include collections:** Select specific collections or use wildcard (`*`) for all
    - **Exclude collections:** Omit certain collections
    - **Custom path:** Optional subfolder within the backend
+   - **Base backup ID:** Optional, for an incremental backup (Weaviate 1.37+). Use the ID of a backup that already succeeded. The new backup records that ID as its base
 
 ### Wildcard Support
 
@@ -53,6 +54,7 @@ Backup status is shown in real-time:
 1. Navigate to the **Backups** section under your connection
 2. Click **Restore** (↻) on a successful backup
 3. The restoration overwrites existing data — use with caution
+4. Press **Cancel restore** while a restore is running. The panel stays on that restore and shows its status, including **CANCELED**
 
 ## Independent Refresh
 

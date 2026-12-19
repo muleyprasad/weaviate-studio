@@ -206,7 +206,7 @@ code --install-extension weaviate-studio-<version>.vsix
 vsce publish
 ```
 
-### Open VSX Registry (Cursor, Windsurf, VSCodium)
+### Open VSX Registry (Grok Build, VSCodium)
 
 **One-Time Setup:**
 
@@ -223,9 +223,7 @@ vsce publish
 ovsx publish weaviate-studio-<version>.vsix -p YOUR_ACCESS_TOKEN
 ```
 
-### Windsurf
-
-Windsurf supports VS Code extensions via Open VSX. Publishing to Open VSX automatically covers it. Users can also manually install the `.vsix` from GitHub Releases.
+Publishing to Open VSX covers Grok Build and VSCodium. Users can also install the `.vsix` from GitHub Releases.
 
 ## Release Notes Style
 
@@ -307,9 +305,9 @@ We're thrilled to announce the release of **vX.Y.Z**, which brings [brief summar
 
 ### 📦 INSTALLATION
 
-| **VS Code**         | **Cursor / Windsurf** | **Manual**            |
-| :------------------ | :-------------------- | :-------------------- |
-| [Marketplace](LINK) | [Open VSX](LINK)      | [Download VSIX](LINK) |
+| **VS Code**         | **Grok Build**   | **Manual**            |
+| :------------------ | :--------------- | :-------------------- |
+| [Marketplace](LINK) | [Open VSX](LINK) | [Download VSIX](LINK) |
 
 ---
 ```

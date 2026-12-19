@@ -3,7 +3,7 @@
   "items": [
     {
       "type": 1,
-      "content": { "json": "## Version & Platform Analytics\nExtension versions, host apps (VS Code, Cursor, Windsurf), and adoption. **User** = distinct `user_Id`." },
+      "content": { "json": "## Version & Platform Analytics\nExtension versions, host apps (VS Code, Grok Build, VSCodium), and adoption. **User** = distinct `user_Id`." },
       "name": "title"
     },
     {
@@ -26,7 +26,7 @@
         "version": "KqlItem/1.0",
         "query": "customEvents\n| where name endswith \"/extension.activated\"\n| summarize Users = dcount(user_Id) by Host = tostring(customDimensions.hostName)\n| order by Users desc\n| render barchart",
         "size": 0,
-        "title": "Host App Distribution (VS Code, Cursor, Windsurf, etc.)",
+        "title": "Host App Distribution (VS Code, Grok Build, VSCodium, etc.)",
         "timeContext": { "durationMs": 2592000000 },
         "queryType": 0,
         "resourceType": "microsoft.insights/components",

@@ -14,6 +14,9 @@ The Data Explorer is an interactive visual browser for your Weaviate collections
 - **AND/OR logic** for combining multiple filter conditions
 - **Four vector search modes**: Text (semantic), Object (similarity), Vector (raw embeddings), Hybrid (BM25 + vector)
 - **MMR diversity** — re-rank near-\* results so one cluster cannot fill the list (Weaviate ≥ 1.39)
+- **Boost** — rescore toward a match, a number, or recency without dropping the rest (Weaviate ≥ 1.39)
+- **Vector columns** — hidden until you turn them on; click a cell to copy the vector as JSON
+- **Cross-references** — short IDs in the table, names in the detail panel, both open the target
 - **Query profiling** — per-shard timing breakdowns to diagnose slow searches
 - **Import, edit, and delete** — write objects from JSON or CSV and maintain them from the table
 - **Data export** to JSON or CSV (current page, filtered results, or entire collection)
@@ -63,6 +66,36 @@ Search results cluster. Ask for "office" and half the list can be near-duplicate
 | Candidate pool | Defaults to the number of results you request and is clamped to it, because the server rejects a missing or larger pool |
 
 The setting is reflected in **Copy as code**, so a snippet you copy behaves like the query you just ran.
+
+## Boost
+
+::: tip Requires Weaviate ≥ 1.39
+On older servers the **Boost** toggle is disabled and shows a `1.39+` hint.
+:::
+
+Boost rescores a search toward something you care about and keeps the other results in the list. It is available on Text (Semantic), Similar, Raw Vector, and Hybrid. Diversify stays off Hybrid search.
+
+1. Open **Vector Search**.
+2. Check **Boost**.
+3. Pick a condition: prefer a filter match, rank by a number, prefer recent objects, or prefer a target number.
+4. Set the blend weight and candidate depth, then run the search.
+
+## Vector columns
+
+Vector columns are hidden when a collection opens.
+
+1. Open the **Columns** menu.
+2. Tick **Vector: default**, or another named vector.
+3. The cell shows the width, such as `[384 dims]`. Click the cell to copy the vector as JSON.
+4. Open a row. Each vector in the detail panel has its own **Copy** button.
+
+## Cross-references
+
+Reference properties show up as columns. Each cell is a short ID. Click an ID to open that object.
+
+The detail panel lists the same links under **Cross-references**, using the target object's name when the server returns one. Click a name to open it.
+
+The sidebar lists the same properties under the collection, for example `writtenBy → Author`.
 
 ## Query Profiling
 

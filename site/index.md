@@ -64,9 +64,9 @@ features:
 
 ## Quick Install
 
-| VS Code                                                                                        | Cursor                                                                 | Windsurf                                                               | Manual                                                                   |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [Marketplace](https://marketplace.visualstudio.com/items?itemName=prasadmuley.weaviate-studio) | [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio) | [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio) | [Download VSIX](https://github.com/muleyprasad/weaviate-studio/releases) |
+| VS Code                                                                                        | Grok Build                                                             | Manual                                                                   |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Marketplace](https://marketplace.visualstudio.com/items?itemName=prasadmuley.weaviate-studio) | [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio) | [Download VSIX](https://github.com/muleyprasad/weaviate-studio/releases) |
 
 ---
 
@@ -121,8 +121,7 @@ Manage users, roles, and groups with native RBAC support. Rotate API keys, toggl
 Weaviate Studio works in all editors that support VS Code extensions:
 
 - **VS Code** — [Install from Marketplace](https://marketplace.visualstudio.com/items?itemName=prasadmuley.weaviate-studio)
-- **Cursor** — [Install from Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio)
-- **Windsurf** — [Install from Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio)
+- **Grok Build** — [Install from Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio)
 - **VSCodium** — [Install from Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio)
 
 ---

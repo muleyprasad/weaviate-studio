@@ -5,6 +5,30 @@ All notable changes to the Weaviate Studio extension will be documented in this 
 The format is based on [Keep a Changelog](https://keep.achangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2026-12-18
+
+### ✨ Added
+
+- **Follow cross-references** — Expanding a collection lists **Cross-references** with each property and the collection it points to, such as `writtenBy → Author`. Data Explorer shows those properties as short IDs, and clicking one opens the target. The detail panel lists the same references by name. The schema Properties tab includes the reference properties. (PR #96)
+- **Optional vector columns** — Vector columns stay hidden until you tick them in the Columns menu. A cell shows the width, such as `[384 dims]`, and clicking it copies the vector as JSON. Each vector in the detail panel has its own Copy button. (PR #98)
+- **Boost rescoring** — Check **Boost** on a near-text, similar-object, raw-vector, or hybrid search (Weaviate ≥ 1.39) to rescore toward a property match, a number, or recency. The other results stay in the list. Diversify remains off hybrid search. (PR #99)
+- **Object TTL** — Right-click a collection's Object TTL item to turn TTL on, change the duration and the clock it follows (creation time, last update, or a date property), and turn it off. Creation-time and update-time TTL need timestamp indexing, and the server needs `OBJECTS_TTL_DELETE_SCHEDULE`. (PR #99)
+- **Vector index choices on new collections** — Add Collection can set the index type (HNSW, HFresh, Flat), filter strategy (Acorn, Sweeping, PathSeer), RQ bits (1, 4, or 8), and a rescore factor. The choice is stored on the collection. HFresh is 1.38+, 4-bit RQ and PathSeer are 1.40+, and rescore factor is 1.41+. (PR #99)
+- **Index descriptions in the tree** — Each vector is labeled with its index, quantizer, and filter strategy, such as `hnsw · rq-4 · sweeping`. (PR #99)
+- **Drop a vector index** — Drop Vector Index asks for confirmation first. Cancel leaves the index in place. A read-only connection blocks the action before the dialog. Objects stay; the embeddings for that vector are removed. (PR #99)
+- **Incremental backups** — Create Backup accepts a base backup ID (Weaviate ≥ 1.37). The second backup records that base. (PR #99)
+- **Cancel a restore** — Start a restore and press **Cancel restore**. The panel stays on that restore and shows its status, including CANCELED. (PR #99)
+- **API-key expiration** — Add User can set an expiration on Weaviate 1.41 or newer. This is an Enterprise feature; a server without a license returns 403 and the panel shows that error. (PR #99)
+
+### 🐛 Fixed
+
+- **Incremental backups ignored their base** — The create request sent `incrementalBaseBackupID`, which Weaviate does not read. It now sends `incremental_base_backup_id`, so the stored backup records its base. (PR #100)
+
+### 📚 Documentation
+
+- **Profiling sandbox on Weaviate 1.41.3** — The profiling compose file enables filesystem backups, an object-TTL schedule, and dynamic users without a license. Book indexes timestamps so creation-time TTL can be saved. Setting an API-key expiration on that sandbox returns 403.
+- **Grok Build** — Installation and release docs name Grok Build, installed from Open VSX alongside VSCodium.
+
 ## [1.11.0] - 2026-11-14
 
 ### ✨ Added
@@ -472,7 +496,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Support for Windsurf and Cursor marketplace publishing
+- Support for Open VSX publishing, including Grok Build and VSCodium
 - Enhanced compatibility with VS Code-based editors
 
 ### Fixed

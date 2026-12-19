@@ -37,9 +37,9 @@ interface. Supports self-hosted and cloud Weaviate instances.**
 
 ## Quick Install
 
-| **VS Code**                                                                                    | **Cursor**                                                             | **Windsurf**                                                           | **Manual Install**                                                       |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [Marketplace](https://marketplace.visualstudio.com/items?itemName=prasadmuley.weaviate-studio) | [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio) | [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio) | [Download VSIX](https://github.com/muleyprasad/weaviate-studio/releases) |
+| **VS Code**                                                                                    | **Grok Build**                                                         | **Manual Install**                                                       |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Marketplace](https://marketplace.visualstudio.com/items?itemName=prasadmuley.weaviate-studio) | [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio) | [Download VSIX](https://github.com/muleyprasad/weaviate-studio/releases) |
 
 ---
 
@@ -47,10 +47,10 @@ interface. Supports self-hosted and cloud Weaviate instances.**
 
 - **Multiple Connections:** Manage several Weaviate instances at once
 - **Generative Search:** Ask natural-language questions across one or more collections—configure top-k results per collection, view source-attributed context objects, and get combined LLM answers
-- **Data Explorer:** Interactive visual browser with advanced filtering, 4 vector search modes (text, object, vector, hybrid) with MMR diversity, discreet opt-in query profiling, data import, row editing, and JSON/CSV export
-- **RBAC & Security:** Manage users, roles, and groups with native RBAC support and API key rotation
+- **Data Explorer:** Interactive visual browser with advanced filtering, 4 vector search modes (text, object, vector, hybrid) with MMR diversity and Boost, optional vector columns, cross-reference navigation, discreet opt-in query profiling, data import, row editing, and JSON/CSV export
+- **RBAC & Security:** Manage users, roles, and groups with native RBAC support, API key rotation, and API-key expiration on Weaviate 1.41+ (Enterprise)
 - **Read-Only Mode:** Connection-level guards to prevent accidental modifications to production data
-- **Backup & Restore:** Create, monitor, and restore backups across multiple backends (filesystem, S3, GCS, Azure)
+- **Backup & Restore:** Create, monitor, and restore backups across multiple backends (filesystem, S3, GCS, Azure), including incremental backups and canceling a restore
 - **Cluster Management:** Comprehensive cluster information panel with health monitoring
 - **Schema Explorer:** Visualize and browse collections, properties, and nested object structures
 - **Advanced Query Editor:** Monaco-powered GraphQL editor with intelligent, schema-aware templates
@@ -76,7 +76,7 @@ This spins up a fully-configured Weaviate instance with sample jeopardy question
 
 ### Try Query Profiling Locally
 
-For the release-ready profiling workflow, start the dedicated sandbox with its local text-vectorizer and seed the three searchable demo collections:
+For the release-ready profiling workflow, start the dedicated sandbox. It runs Weaviate 1.41.3 with a local text-vectorizer, filesystem backups, and an object-TTL schedule. Seed the three searchable demo collections:
 
 ```bash
 cd sandbox
@@ -115,7 +115,10 @@ Connect to `http://localhost:8080` with API key `test-key-123`. The sandbox crea
 - Visual filter builder with 10+ operators and AND/OR logic
 - Four vector search modes: Text, Object, Vector, and Hybrid (BM25 + semantic)
 - Alpha slider for balancing keyword vs semantic search
-- **MMR diversity** — check **Diversify** (Weaviate ≥ 1.39) to re-rank semantic, similar-object, and raw-vector results, with a balance slider trading diversity for relevance
+- **MMR diversity** — check **Diversify** (Weaviate ≥ 1.39) to re-rank semantic, similar-object, and raw-vector results, with a balance slider trading diversity for relevance. Diversify is hidden on hybrid search
+- **Boost** — check **Boost** (Weaviate ≥ 1.39) on near-text, similar-object, raw-vector, or hybrid search to rescore toward a match, a number, or recency
+- **Vector columns** — hidden until you tick them in the Columns menu. A cell shows `[N dims]` and copies the vector as JSON; the detail panel has a Copy button on each vector
+- **Cross-references** — reference columns show short IDs, and clicking one opens the target. The detail panel lists the same references by name
 - **Query profiling** — check **Profile** beside **Run Vector Search** to request per-shard timing data; after results arrive, select **View profile** to reveal the on-demand timing breakdown (requires Weaviate ≥ 1.36.9)
 - Import JSON/CSV from a file, URL, or clipboard with per-object error reporting, alongside row editing and confirmed deletes (disabled on read-only connections)
 - Export to JSON/CSV with flexible scopes (current page, filtered results, or entire collection)
@@ -129,7 +132,7 @@ Connect to `http://localhost:8080` with API key `test-key-123`. The sandbox crea
 
 - Manage roles, users, and groups with native Weaviate RBAC support
 - Create and edit complex role permissions with intuitive UI
-- User management with API key rotation and OIDC password support
+- User management with API key rotation, API-key expiration (Enterprise, Weaviate 1.41+), and OIDC password support
 - Status tracking for active and inactive users
 - Integrated into the connection management workflow
 
@@ -190,6 +193,9 @@ Connect to `http://localhost:8080` with API key `test-key-123`. The sandbox crea
 - Visual property type icons (text, number, boolean, date, object, geo coordinates, phone, blob)
 - Visual representation of your data model with hierarchical nested property display
 - Create collections via three paths: From scratch, Copy from existing, or Import from JSON schema
+- Vector index choices on a new collection: index type, filter strategy, RQ bits, and rescore factor. The tree shows the resulting description, such as `hnsw · rq-4 · sweeping`
+- Object TTL: turn it on, change the duration and the clock it follows, and turn it off
+- Drop Vector Index asks for confirmation and is blocked on a read-only connection
 
 ### Cluster Management
 
@@ -207,13 +213,14 @@ Connect to `http://localhost:8080` with API key `test-key-123`. The sandbox crea
 - Retry failed backups or cancel in-progress operations
 - Multi-backend support: filesystem, S3, GCS, Azure
 - Automatic detection of available backup modules
-- Advanced configuration: include/exclude collections, custom paths
+- Advanced configuration: include/exclude collections, custom paths, and a base backup ID for an incremental backup (Weaviate ≥ 1.37)
+- Cancel an in-progress restore; the panel shows the restore status, including CANCELED
 - Independent refresh controls for backups, collections, nodes, and metadata
 
 ### Tree View
 
 - Connection-level: Cluster information panel, backups, modules, collections overview
-- Collection-level: Properties (with nested object support), vectors (with count), inverted index, generative config, statistics, sharding, replication, multi‑tenancy
+- Collection-level: Properties (with nested object support), cross-references, vectors (with an index description), inverted index, object TTL, generative config, statistics, sharding, replication, multi‑tenancy
 
 ### Schema Analysis
 

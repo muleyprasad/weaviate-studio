@@ -9,7 +9,7 @@ This guide will help you set up Weaviate Studio and connect to your first Weavia
 
 ## Prerequisites
 
-- **VS Code** (version 1.80.0 or later)
+- **VS Code** (version 1.101.0 or later) or **Grok Build**
 - A running **Weaviate instance** (local, on-prem, or cloud)
 - **Docker** (optional — for the local sandbox)
 
@@ -27,7 +27,7 @@ code --install-extension prasadmuley.weaviate-studio
 ```
 
 ::: tip Other Editors
-Weaviate Studio also works in Cursor, Windsurf, and VSCodium. Install from [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio).
+Weaviate Studio also works in Grok Build and VSCodium. Install from [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio).
 :::
 
 ## Connecting to Weaviate

@@ -1,6 +1,6 @@
 ---
-title: Install Weaviate Studio — VS Code, Cursor, Windsurf & VSCodium
-description: Install Weaviate Studio from the VS Code Marketplace, Open VSX (Cursor / Windsurf / VSCodium), or as a manual VSIX download. System requirements, troubleshooting, and first-time setup for the Weaviate management UI.
+title: Install Weaviate Studio — VS Code, Grok Build & VSCodium
+description: Install Weaviate Studio from the VS Code Marketplace, Open VSX (Grok Build / VSCodium), or as a manual VSIX download. System requirements, troubleshooting, and first-time setup for the Weaviate management UI.
 ---
 
 # Installation
@@ -14,19 +14,14 @@ description: Install Weaviate Studio from the VS Code Marketplace, Open VSX (Cur
 3. Search for **"Weaviate Studio"**
 4. Click **Install**
 
-### Cursor
+### Grok Build
 
-1. Open Cursor
+1. Open Grok Build
 2. Go to Extensions panel
 3. Search for **"Weaviate Studio"**
 4. Click **Install**
 
-### Windsurf
-
-1. Open Windsurf
-2. Go to Extensions panel
-3. Search for **"Weaviate Studio"**
-4. Click **Install**
+Grok Build installs the extension from [Open VSX](https://open-vsx.org/extension/prasadmuley/weaviate-studio). VSCodium uses the same listing.
 
 ## Manual Installation (VSIX)
 
@@ -43,16 +38,13 @@ code --install-extension weaviate-studio-<version>.vsix
 ```bash
 # VS Code
 code --install-extension prasadmuley.weaviate-studio
-
-# Cursor
-cursor --install-extension prasadmuley.weaviate-studio
 ```
 
 ## System Requirements
 
 | Requirement       | Version                          |
 | ----------------- | -------------------------------- |
-| VS Code           | ^1.80.0                          |
+| VS Code           | ^1.101.0                         |
 | Node.js (for dev) | 18.x or higher                   |
 | Weaviate Server   | Collections API support (v1.24+) |
 

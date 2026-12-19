@@ -21,6 +21,7 @@ Manage users, roles, and groups directly from the VS Code sidebar:
 ### Users
 
 - **Create users** with password-based OIDC or API key authentication
+- **API-key expiration** — set a date when you add a user. This needs Enterprise Edition and Weaviate 1.41 or newer. A server without a license returns 403, and the panel shows that error
 - **Edit user details** and role assignments
 - **Activate/Deactivate** users to control access
 - **Rotate API keys** with a single click

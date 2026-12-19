@@ -8,7 +8,7 @@ That page is the **single source of truth** and covers:
 - CI/CD workflows (`ci.yml` + `deploy-docs.yml`)
 - Required GitHub secrets and marketplace platforms
 - **Quick release steps** — the six-step automated flow (`version bump → changelog → commit → tag`)
-- Manual marketplace publishing (VS Code Marketplace, Open VSX, Windsurf) as a fallback
+- Manual marketplace publishing (VS Code Marketplace and Open VSX, which covers Grok Build and VSCodium) as a fallback
 - Release notes style and template ("Product Update" format)
 - Post-release monitoring and maintenance tasks
 - Troubleshooting (publishing fails, extension won't load, marketplace rejection)

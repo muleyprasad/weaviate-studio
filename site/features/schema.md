@@ -25,7 +25,7 @@ Lists all properties with detailed type information:
 
 - Property names and data types
 - Nested object structures (recursive navigation)
-- Cross-reference targets
+- Cross-reference targets. The sidebar also lists these under **Cross-references**, such as `writtenBy → Author`
 - Indexing configuration (searchable, filterable)
 
 ### Raw JSON Tab
@@ -72,6 +72,38 @@ Clone an existing collection's schema as a starting point. Schema is pre-filled,
 ### Import from JSON
 
 Load a schema definition from a JSON file — useful for version-controlled schemas or migration between instances.
+
+## Vector index
+
+Add Collection has a **Vector index** section under the schema form. Leave every control on Default to keep the schema the form would have sent.
+
+| Choice              | Options                                                                |
+| ------------------- | ---------------------------------------------------------------------- |
+| **Index type**      | Default, HNSW, HFresh (1.38+), Flat                                    |
+| **Filter strategy** | Default, Acorn, Sweeping, PathSeer (1.40+). Hidden for HFresh and Flat |
+| **RQ bits**         | None, 1-bit, 4-bit (1.40+), 8-bit                                      |
+| **Rescore factor**  | Optional. Weaviate 1.41+                                               |
+
+The choice is stored on the new collection. The tree then labels that vector with a short description, such as `hnsw · rq-4 · sweeping`.
+
+## Object TTL
+
+Each collection has an **Object TTL** item in the tree. When TTL is off, the label reads **Object TTL (Disabled)**.
+
+Right-click it and choose **Edit Object TTL**:
+
+- Turn TTL on or off. Turning it off keeps the objects that are already stored.
+- Delete based on creation time, last update time, or a date property.
+- Set the TTL in seconds. Creation time and last update need the collection's timestamps to be indexed. A date property can use a negative offset.
+- Hide expired objects from queries before the cleanup job deletes them.
+
+The server rejects the save unless `OBJECTS_TTL_DELETE_SCHEDULE` is set.
+
+## Drop a vector index
+
+Right-click a vector and choose **Drop Vector Index**. Studio asks you to confirm. **Cancel** leaves the index in place. Confirming removes that vector's embeddings and leaves the objects. Cleanup runs in the background.
+
+A read-only connection blocks the action before the dialog opens.
 
 ## Nested Properties
 

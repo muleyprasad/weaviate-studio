@@ -7,6 +7,28 @@ description: Full version history and release notes for Weaviate Studio — new 
 
 All notable changes to the Weaviate Studio extension.
 
+## [1.12.0] - 2026-12-18
+
+### ✨ Added
+
+- **Follow cross-references** — The tree lists each reference and the collection it points to. Data Explorer shows short IDs you can click to open the target, and the detail panel lists those objects by name. See [Schema](/features/schema) and [Data Explorer](/features/data-explorer#cross-references).
+- **Optional vector columns** — Vector columns stay hidden until you tick them in the Columns menu. A cell shows the width, such as `[384 dims]`, and clicking it copies the vector as JSON. The detail panel has a Copy button on each vector. See [Vector columns](/features/data-explorer#vector-columns).
+- **Boost** — Rescore a near-text, similar-object, raw-vector, or hybrid search toward a match, a number, or recency (Weaviate 1.39+). Diversify stays off hybrid search. See [Boost](/features/data-explorer#boost).
+- **Object TTL** — Turn TTL on, change the duration and whether it follows creation time, last update, or a date property, then turn it off. See [Object TTL](/features/schema#object-ttl).
+- **Vector index choices** — When you add a collection, set the index type, filter strategy, RQ bits, and rescore factor. The tree then shows a short description such as `hnsw · rq-4 · sweeping`. See [Vector index](/features/schema#vector-index).
+- **Drop a vector index** — The action asks you to confirm first. A read-only connection blocks it. Objects stay; the embeddings for that vector are removed.
+- **Incremental backups and cancel restore** — A second backup can name the first one's ID as its base (Weaviate 1.37+). Canceling a restore leaves the panel on that restore's status. See [Backup & Restore](/features/backup-restore).
+- **API-key expiration** — Set an expiration when you add a user on Weaviate 1.41 or newer. Enterprise only: a server without a license returns 403. See [RBAC & Security](/features/rbac-security#users).
+
+### 🐛 Fixed
+
+- **Incremental backups now record their base** — The create request uses the field Weaviate stores, `incremental_base_backup_id`.
+
+### 📚 Documentation
+
+- The profiling sandbox runs Weaviate 1.41.3 with filesystem backups, an object-TTL schedule, and dynamic users. See the [sandbox guide](/guide/sandbox).
+- Installation docs name **Grok Build**, installed from Open VSX alongside VSCodium.
+
 ## [1.11.0] - 2026-11-14
 
 ### ✨ Added

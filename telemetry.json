@@ -27,9 +27,9 @@
       "type": "string"
     },
     "hostName": {
-      "description": "Name of the host application (VS Code, Cursor, Windsurf, etc.)",
+      "description": "Name of the host application (VS Code, Grok Build, VSCodium, etc.)",
       "type": "string",
-      "examples": ["VS Code", "Cursor", "Windsurf", "VS Code - Insiders"]
+      "examples": ["VS Code", "Grok Build", "VSCodium", "VS Code - Insiders"]
     },
     "hostVersion": {
       "description": "Version of the host application",

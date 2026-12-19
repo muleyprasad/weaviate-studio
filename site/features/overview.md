@@ -9,17 +9,17 @@ Weaviate Studio provides a comprehensive suite of tools for managing your Weavia
 
 ## Core Features
 
-| Feature                                                 | Description                                                                                                                                       |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**Data Explorer**](/features/data-explorer)            | Interactive table browser with filtering, four vector search modes with MMR diversity, opt-in query profiling, import and row editing, and export |
-| [**Generative Search**](/features/generative-search)    | RAG-powered natural language queries across collections                                                                                           |
-| [**GraphQL Editor**](/features/graphql-templates)       | Monaco editor with schema-aware templates and autocomplete                                                                                        |
-| [**RBAC & Security**](/features/rbac-security)          | Manage users, roles, and groups with API key rotation                                                                                             |
-| [**Backup & Restore**](/features/backup-restore)        | Create and restore backups across multiple backends                                                                                               |
-| [**Cluster Management**](/features/cluster-management)  | Health monitoring and real-time node statistics                                                                                                   |
-| [**Multi-Tenancy Management**](/features/multi-tenancy) | Auto-tenant flags, bulk tenant states, and empty-tenant cleanup                                                                                   |
-| [**Schema Management**](/features/schema)               | Visualize collections, properties, and relationships                                                                                              |
-| [**Multi-Vector Search**](/features/muvera)             | Named-vector / Muvera search with join strategies                                                                                                 |
+| Feature                                                 | Description                                                                                                                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**Data Explorer**](/features/data-explorer)            | Interactive table browser with filtering, four vector search modes, MMR diversity, Boost, optional vector columns, cross-references, query profiling, and import |
+| [**Generative Search**](/features/generative-search)    | RAG-powered natural language queries across collections                                                                                                          |
+| [**GraphQL Editor**](/features/graphql-templates)       | Monaco editor with schema-aware templates and autocomplete                                                                                                       |
+| [**RBAC & Security**](/features/rbac-security)          | Manage users, roles, and groups with API key rotation                                                                                                            |
+| [**Backup & Restore**](/features/backup-restore)        | Create, restore, and cancel backups, including incremental backups                                                                                               |
+| [**Cluster Management**](/features/cluster-management)  | Health monitoring and real-time node statistics                                                                                                                  |
+| [**Multi-Tenancy Management**](/features/multi-tenancy) | Auto-tenant flags, bulk tenant states, and empty-tenant cleanup                                                                                                  |
+| [**Schema Management**](/features/schema)               | Visualize collections, properties, and relationships                                                                                                             |
+| [**Multi-Vector Search**](/features/muvera)             | Named-vector / Muvera search with join strategies                                                                                                                |
 
 ## Connection Management
 
@@ -35,7 +35,7 @@ Weaviate Studio provides a comprehensive suite of tools for managing your Weavia
 The sidebar tree gives you a complete overview of your Weaviate instances:
 
 - **Connection level:** Cluster info, backups, modules, collections
-- **Collection level:** Properties (with nested objects), vectors, inverted index, generative config, statistics, sharding, replication, multi-tenancy
+- **Collection level:** Properties (with nested objects), cross-references, vectors with an index description, inverted index, object TTL, generative config, statistics, sharding, replication, multi-tenancy
 
 ## Data Visualization
 
@@ -56,4 +56,4 @@ The sidebar tree gives you a complete overview of your Weaviate instances:
 
 ## Supported Weaviate Versions
 
-The extension requires a Weaviate server that supports the **Collections API** (v1.24+). Query profiling requires **v1.36.9+**. Multi-vector search (Muvera) requires **v1.26+** for near queries and **v1.27+** for hybrid queries.
+The extension requires a Weaviate server that supports the **Collections API** (v1.24+). Query profiling requires **v1.36.9+**. Multi-vector search (Muvera) requires **v1.26+** for near queries and **v1.27+** for hybrid queries. Diversify and Boost require **v1.39+**. Incremental backups require **v1.37+**. Object TTL requires a delete schedule on the server. API-key expiration requires **v1.41+** and an Enterprise license. HFresh is **1.38+**, 4-bit RQ and PathSeer are **1.40+**, and the RQ rescore factor is **1.41+**.
