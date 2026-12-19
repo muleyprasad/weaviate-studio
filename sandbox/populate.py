@@ -295,6 +295,8 @@ def create_book_collections(client):
             name="Book",
             vectorizer_config=Configure.Vectorizer.text2vec_transformers(),
             generative_config=Configure.Generative.openai(),
+            # Creation-time and update-time object TTL require indexed timestamps.
+            inverted_index_config=Configure.inverted_index(index_timestamps=True),
             properties=[
                 Property(name="title", data_type=DataType.TEXT),
                 Property(name="description", data_type=DataType.TEXT),

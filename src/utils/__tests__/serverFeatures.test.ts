@@ -121,7 +121,7 @@ describe('backupCreateBody', () => {
       id: 'incremental-1',
       include: ['Article'],
       config: { CPUPercentage: 40 },
-      incrementalBaseBackupID: 'base',
+      incremental_base_backup_id: 'base',
     });
   });
 
